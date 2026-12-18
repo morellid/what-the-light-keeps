@@ -28,7 +28,10 @@
   #card .n { color:var(--mute); font-size:13px; }
   #card h2 { font:700 44px/1.05 "Cormorant Garamond", Georgia, serif; margin:6px 0 10px; }
   #card p { margin:0 0 8px; font-size:17px; }
-  #card .as { color:var(--gold); font:italic 500 19px "Cormorant Garamond", Georgia, serif; }
+  #card .story { font:400 20px/1.35 "Cormorant Garamond", Georgia, serif; color:#e9dfc8; margin-bottom:12px; }
+  #card .note { color:var(--gold); font:italic 500 21px "Cormorant Garamond", Georgia, serif; margin:0 0 12px; }
+  #card .note:empty, #card p:empty, #card .as:empty { display:none; }
+  #card .as { color:var(--mute); font-size:13px; letter-spacing:.02em; }
   #card .go { margin-top:14px; color:var(--mute); font-size:13px; }
   #bar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   #mode { font:600 13px Inter, sans-serif; display:inline-block; padding:6px 12px; border-radius:20px; background:#1b1e33; border:1px solid #33365a; min-width:170px; text-align:center; }
@@ -68,7 +71,7 @@
   </header>
   <div id="stageWrap">
     <canvas id="view"></canvas>
-    <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
+    <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardS" class="story"></p><div class="note" id="cardM"></div><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
   </div>
   <div id="stripWrap">
     <div id="stripTop"><span><span id="mode">▶ moving world</span></span><span id="stripHelp"></span><span id="score"></span></div>
@@ -129,9 +132,8 @@ function loadLevel(i) {
   $('lvTitle').textContent = L.name;
   $('cardN').textContent = `Level ${levelIdx + 1} of ${LX_LEVELS.length}`;
   $('cardT').textContent = L.name;
-  $('cardX').textContent = L.text;
-  $('cardA').textContent = levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase();
-  $('card').classList.remove('hide'); cardOpen = true;
+  showCard(LX_LEVELS[levelIdx].story || '', LX_LEVELS[levelIdx].note ? 'From Aubert\u2019s notebook: ' + LX_LEVELS[levelIdx].note : '', L.text || '',
+    levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase());
   $('hint').innerHTML = L.hint;
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
@@ -162,6 +164,11 @@ addEventListener('resize', () => { if (L) { resize(); buildStrip(); } });
 
 function snapshot() { return { S, filmUsed, sel: sel && sel.map(r => r.slice()) }; }
 function checkpoint(st) { history.push(st || snapshot()); if (history.length > 400) history.shift(); }
+function showCard(story, note, text, as, label) {
+  $('cardS').textContent = story; $('cardM').textContent = note; $('cardX').textContent = text; $('cardA').textContent = as;
+  if (label) { $('cardN').textContent = label.n; $('cardT').textContent = label.t; }
+  $('card').classList.remove('hide'); cardOpen = true;
+}
 function restore(h) { S = h.S; filmUsed = h.filmUsed; sel = h.sel; active = 0; pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; }
 function setState(n) {
   if (!n) return;
@@ -180,6 +187,8 @@ function setState(n) {
     }
     m += levelIdx < LX_LEVELS.length - 1 ? ' Press N for the next level.' : ' That was the last level.';
     setMsg(m, 'good');
+    const end = LX_LEVELS[levelIdx].ending;
+    if (end) setTimeout(() => { if (wonShown) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Aubert' }); }, 1400);
   }
 }
 
@@ -264,7 +273,7 @@ function buildStrip() {
     for (const o of L.objects) {
       const [px, py, back] = LX.pos(o, f);
       for (const [dx, dy] of o.shape) {
-        g.fillStyle = o.type === 'light' ? '#ffc861' : o.kind === 'rain' ? '#bcd6ff' : back ? '#3b3f5e' : '#8e92c0';
+        g.fillStyle = o.type === 'light' ? '#ffc861' : o.kind === 'rain' ? '#bcd6ff' : o.kind === 'kept' ? 'rgba(210,220,240,0.45)' : back ? '#3b3f5e' : '#8e92c0';
         if (o.kind === 'rain') g.fillRect(px + 0.4, py + dy, 0.2, 1); else g.fillRect(px + dx + 0.12, py + dy + (o.type === 'light' ? 0.2 : 0.05), 0.76, o.type === 'light' ? 0.6 : 0.95);
       }
     }
@@ -459,6 +468,40 @@ function drawPerson(g, cx, cy, h, dir, step, alpha, kind) {
   g.restore();
 }
 
+// Figures the plate has kept. In the moving world: a silver reflection, not solid.
+// On a plate: as solid as stone. h = 1 is the kneeling bootblack, h = 2 a standing man.
+function drawKept(g, cx, cy, h, alpha, time, solid) {
+  const x = cx * C + C / 2, feet = (cy + 1) * C;
+  g.save();
+  if (!solid) {
+    g.globalAlpha = alpha * (0.42 + 0.12 * Math.sin(time / 380 + cx));
+    const glow = g.createRadialGradient(x, feet - h * C * 0.5, 2, x, feet - h * C * 0.5, C * (0.6 + h * 0.4));
+    glow.addColorStop(0, 'rgba(200,215,240,0.35)'); glow.addColorStop(1, 'rgba(200,215,240,0)');
+    g.fillStyle = glow; g.fillRect(x - C * 1.2, feet - h * C - C * 0.6, C * 2.4, h * C + C * 1.2);
+  } else g.globalAlpha = alpha;
+  const body = solid ? '#2b2530' : 'rgba(215,225,245,0.85)', rim = solid ? 'rgba(255,220,170,0.45)' : 'rgba(255,255,255,0.9)';
+  g.fillStyle = body; g.strokeStyle = rim; g.lineWidth = Math.max(1, C * 0.035);
+  if (h === 1) {                       // the bootblack, kneeling at his box, brush raised
+    g.fillRect(x + C * 0.08, feet - C * 0.3, C * 0.4, C * 0.3);                 // shoeshine box
+    g.beginPath(); g.ellipse(x - C * 0.12, feet - C * 0.28, C * 0.28, C * 0.24, 0, 0, 7); g.fill();   // folded legs
+    g.beginPath(); g.moveTo(x - C * 0.3, feet - C * 0.3); g.quadraticCurveTo(x - C * 0.28, feet - C * 0.85, x + C * 0.02, feet - C * 0.72); g.lineTo(x + C * 0.08, feet - C * 0.32); g.closePath(); g.fill();
+    g.beginPath(); g.arc(x - C * 0.02, feet - C * 0.82, C * 0.13, 0, 7); g.fill();
+    g.lineCap = 'round'; g.lineWidth = C * 0.08; g.strokeStyle = body;
+    g.beginPath(); g.moveTo(x - C * 0.02, feet - C * 0.6); g.lineTo(x + C * 0.3, feet - C * 0.45); g.stroke();
+    g.lineWidth = Math.max(1, C * 0.035); g.strokeStyle = rim;
+    g.beginPath(); g.arc(x - C * 0.02, feet - C * 0.82, C * 0.13, -1.2, 1.2); g.stroke();
+  } else {                              // Aubert: frock coat, top hat, hands behind his back, perfectly still
+    const top = feet - h * C;
+    g.fillRect(x - C * 0.14, feet - C * 0.6, C * 0.1, C * 0.58); g.fillRect(x + C * 0.04, feet - C * 0.6, C * 0.1, C * 0.58);
+    g.beginPath(); g.moveTo(x - C * 0.28, feet - C * 0.5); g.lineTo(x - C * 0.22, top + C * 0.58); g.quadraticCurveTo(x, top + C * 0.44, x + C * 0.22, top + C * 0.58); g.lineTo(x + C * 0.28, feet - C * 0.5); g.closePath(); g.fill();
+    g.beginPath(); g.arc(x, top + C * 0.4, C * 0.15, 0, 7); g.fill();
+    g.fillRect(x - C * 0.12, top - C * 0.02, C * 0.24, C * 0.28); g.fillRect(x - C * 0.22, top + C * 0.24, C * 0.44, C * 0.05);
+    g.beginPath(); g.moveTo(x + C * 0.22, top + C * 0.6); g.lineTo(x + C * 0.28, feet - C * 0.5); g.stroke();
+    g.beginPath(); g.arc(x, top + C * 0.4, C * 0.15, -1.2, 1.2); g.stroke();
+  }
+  g.restore();
+}
+
 function drawRain(g, cx, cy, alpha, frozen) {
   const x = cx * C, y = cy * C;
   g.save(); g.globalAlpha = alpha;
@@ -545,6 +588,7 @@ function drawObjects(g, fA, fB, t, alpha, time) {
 function drawObj(g, o, x, y, dir, alpha, time, step, back) {
   if (o.type === 'light') drawLantern(g, x, y, alpha, time);
   else if (o.kind === 'rain') drawRain(g, x, y, alpha, false);
+  else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, alpha, time, false);
   else if (back) {                            // shrink a little and sit behind the walkway
     const s = 1 - 0.18 * back, ox = (x + 0.5) * C, oy = (y + 1) * C - C * 0.12 * back;
     g.save(); g.translate(ox, oy); g.scale(s, s); g.translate(-ox, -oy + 0);
@@ -590,6 +634,7 @@ function drawPhoto(g, plate, time) {
       const [x, y] = k.split(',').map(Number);
       const solid = y >= 0 && y < L.H && dev.solid[y * L.W + x] === 3;
       if (o.kind === 'rain') drawRain(g, x, y, solid ? 1 : 0.1 + 0.3 * cnt / n, solid);
+      else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, solid ? 1 : 0.3, time, solid);
       else if (solid) drawPerson(g, x, y, o.shape.length, 1, 0, 1, o.kind);
       else { g.save(); g.filter = 'blur(1.5px)'; drawPerson(g, x, y, o.shape.length, 1, 0, 0.06 + 0.3 * cnt / n, o.kind); g.restore(); }
     }

@@ -8,33 +8,40 @@ Open `index.html` in a browser (no build, no server, no dependencies besides two
 
 `node solve.js` solves every level by brute force and runs each level's checks (see below). It exits non-zero if a level is unsolvable or a check fails.
 
-## How it plays (v3)
+## Story (v4)
+
+Paris, spring 1839, the year Daguerre's process is announced. The master daguerreotypist Aubert has been missing for three nights. You are his apprentice, and you find his camera: its silvered plate keeps every light that touches it, and what it keeps, is. Each level opens with a line from Aubert's notebook that names the rule you are about to learn. In the last level you find Aubert himself: he stood still on the boulevard so long that the plate kept him. In the moving world he is only a silver reflection; inside a photograph he is solid, and you climb him to the door.
+
+## How it plays
 
 It starts as an ordinary platformer: a night street, time runs on its own, lanterns are moving platforms that carry you, people push you out of their way. Level 1 has no camera.
 
-From level 2 you carry your grandfather's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
+From level 2 you carry Aubert's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
 
 - Click a frame (or `Q` / `E`) to look through the viewfinder: the world holds still and you see a preview of the photograph.
-- Drag across frames (or `W` / `S`) to stack several frames on one plate (level 3 on). Shift-click or `Tab` adds a second, separate run (level 5 on).
-- `F` steps inside the photograph: time stops and the picture is the world (sepia, film grain; you stay in colour). `Space` steps back out into the moving world, at the moment you left it. `Esc` looks away.
+- Drag across frames (or `W` / `S`) to stack several frames on one plate. Shift-click or `Tab` adds a second, separate run (level 7 on).
+- `F` steps inside the photograph: time stops and the picture is the world (sepia, film grain; you stay in colour). `Space` steps back out into the moving world, at the moment you left it, wherever you are standing. `Esc` looks away.
 - **Light** things (lanterns) are solid everywhere they were in any chosen frame: several frames turn a ferry into a bridge, or a lift into a wall.
-- **Dark** things (people, rain) are solid only where they were in **more than half** of the chosen frames: several frames erase whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain is not solid in the moving world at all; one frame freezes it.
-- **Score:** frames of film used. Par is the solver's minimum and is revealed after you finish. On Boulevard du Temple par is 1 frame, lower than the obvious long exposure: you can photograph the walker at a moment he was already behind you.
+- **Dark** things (people, rain) are solid only where they were in **more than half** of the chosen frames: several frames erase whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain is not solid in the moving world at all; one frame freezes it. **Kept** figures (the finale) are the same: reflections in the moving world, solid on a plate.
+- **Score:** frames of film used. Par is the solver's minimum and is revealed after you finish.
 
 `Z` undo, `R` restart, `N` / `P` levels. Falling or getting crushed rewinds you automatically. Outside a photograph everything moves continuously and physically (the sentry steps into a sentry box rather than vanishing): all the strangeness comes from the camera.
 
-## Levels, one new idea each
+## Levels, one a-ha each
 
-| # | Level | New idea | Assumption broken | Par |
+| # | Level | A-ha | Assumption broken | Par |
 |---|---|---|---|---|
-| 1 | Evening | walking, riding lanterns | (none: it's a normal platformer) | - |
-| 2 | The camera | one frame, step in and out | Empty air is empty (frozen rain is a staircase) | 1 |
-| 3 | Trail | several frames on one plate | A moving thing is in one place | 3 |
-| 4 | Boulevard du Temple | more frames erase people | A long exposure only adds | 1 |
-| 5 | Double exposure | two separate runs | A photograph is one moment | 2 |
-| 6 | Ghost | half-present means absent | Someone standing still can't be erased | 2 |
+| 1 | Evening | (a normal platformer: ride the lanterns) | - | - |
+| 2 | The plate | one frame freezes rain into a staircase | Empty air is empty | 1 |
+| 3 | Trail | several frames turn a ferry into a bridge | A moving thing is in one place | 3 |
+| 4 | Boulevard du Temple | a long exposure erases the walker; par: photograph a moment he was already behind you | A long exposure only adds | 1 |
+| 5 | Pont Neuf | one plate builds the bridge and erases the man on it at the same time | One exposure does one thing | 3 |
+| 6 | Return | step out of the photo mid-gap, onto the live lift | You leave a photograph where you entered it | 2 |
+| 7 | Two moments | two separate runs on one plate | A photograph is one moment | 2 |
+| 8 | The watchman | pair the sentry's frame with one where he is in his box: half there is not there | Someone standing still cannot be erased | 2 |
+| 9 | The man who stood still | the invisible kept figures are a staircase inside a photograph | The kept are gone | 2 |
 
-The solver checks each lesson: levels 2-6 are unsolvable without the camera, Trail is unsolvable with single frames, levels 5-6 are unsolvable without the second run.
+The solver checks each lesson: levels 2-6 and 9 are unsolvable without the camera, Trail and Pont Neuf are unsolvable with single frames, levels 7-8 are unsolvable without the second run.
 
 ## Depth test - honest verdict
 

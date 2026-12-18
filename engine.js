@@ -85,13 +85,15 @@
     for (let i = 0; i < solid.length; i++) { dark[i] /= n; if (!solid[i] && dark[i] > 0.5) solid[i] = 3; }
     return { solid, dark, fr };
   }
-  // The moving world: what is there right now. Rain is just rain until a photo freezes it.
+  // The moving world: what is there right now. Rain is just rain until a photo freezes it,
+  // and what the plate keeps (kind 'kept') is only a reflection outside a photograph.
+  const NOT_LIVE = new Set(['rain', 'kept']);
   function liveSolid(L, f) {
     f = mod(f, L.P);
     if (!L._live.has(f)) {
       const solid = new Uint8Array(L.W * L.H);
       for (let i = 0; i < solid.length; i++) solid[i] = L.stone[i] ? 1 : 0;
-      for (const o of L.objects) if (o.kind !== 'rain') for (const [x, y] of cellsAt(o, f)) {
+      for (const o of L.objects) if (!NOT_LIVE.has(o.kind)) for (const [x, y] of cellsAt(o, f)) {
         if (x >= 0 && y >= 0 && x < L.W && y < L.H && !solid[y * L.W + x]) solid[y * L.W + x] = o.type === 'light' ? 2 : 3;
       }
       L._live.set(f, solid);
@@ -104,7 +106,7 @@
     return solid[y * L.W + x] !== 0;
   }
   function objectAt(L, f, x, y) {
-    for (const o of L.objects) if (o.kind !== 'rain') for (const [cx, cy] of cellsAt(o, f)) if (cx === x && cy === y) return o;
+    for (const o of L.objects) if (!NOT_LIVE.has(o.kind)) for (const [cx, cy] of cellsAt(o, f)) if (cx === x && cy === y) return o;
     return null;
   }
 

@@ -1,12 +1,17 @@
-// Level definitions. Each level states the assumption it breaks
+// Level definitions and story. Each level states the assumption it breaks
 // (design method from docs/insight-game-principles.md) and the checks the
-// solver runs to prove the lesson can't be skipped (node solve.js).
+// solver runs to prove the a-ha can't be skipped (node solve.js).
+//
+// Story: Paris, 1839. The daguerreotypist Aubert has vanished; his apprentice
+// (the player) finds his camera, whose silvered plate keeps every light that
+// touches it. Each level opens with a line from his notebook.
 //
 // Map legend: '#' stone, '.' air, 'S' start, 'G' goal (the door).
-// Objects: type 'light' (burns a trail: union over exposed frames) or
-// 'dark' (solid only where present > half the exposed frames).
-// kind: drawing + live behaviour ('lantern', 'walker', 'rain', 'sentry', 'guard').
-// Rain is not solid in the moving world; only a photo freezes it.
+// Objects: type 'light' (solid wherever it was in ANY chosen frame) or
+// 'dark' (solid only where present in MORE THAN HALF the chosen frames).
+// kind: drawing + live behaviour: 'lantern', 'walker', 'rain', 'sentry', 'kept'.
+// Rain and 'kept' figures are not solid in the moving world, only on the plate.
+// A path entry [x, y, 'back'] means the figure stepped off the walkway (visible, not solid).
 (function (root) {
   'use strict';
   const LX = root.LX || (typeof require !== 'undefined' ? require('./engine.js') : null);
@@ -27,8 +32,10 @@
       id: 'evening',
       name: 'Evening',
       assumption: 'This is an ordinary platformer.',
-      text: 'The lamplighters keep their lanterns moving all night. Ride them to the door.',
-      hint: '<kbd>←</kbd> <kbd>→</kbd> walk (you can climb one step) · lanterns carry you',
+      story: 'Paris, spring 1839. Your master, the daguerreotypist Aubert, has not come home for three nights. The lamplighters are still out. Ride their lanterns to his studio.',
+      note: '',
+      text: '',
+      hint: '<kbd>←</kbd> <kbd>→</kbd> walk · no jumping: walk into a block with room above it to climb · lanterns carry you',
       map: [
         '............',
         '............',
@@ -43,15 +50,16 @@
         { type: 'light', path: pingpong([8, 5], [8, 3]) },
       ],
       allow: { camera: false },
-      checks: [{ label: 'no rewinding (a normal level)', opts: { noRewind: true }, expect: 'solvable' }],
+      checks: [{ label: 'no camera (a normal level)', opts: { allow: { camera: false } }, expect: 'solvable' }],
     },
     {
       id: 'snapshot',
-      name: 'The camera',
+      name: 'The plate',
       assumption: 'Empty air is empty.',
-      text: 'Your grandfather\'s camera never stops rolling: the strip under the picture keeps every frame of the street. Choose one frame and step inside it. In a photograph the rain stands still, and what stands still is solid.',
-      hint: 'Click a frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to preview it · <kbd>F</kbd> step inside · <kbd>Space</kbd> step back out · no jumping: walk into a block with room above it to climb',
-      allow: { maxE: 1 },
+      story: 'The studio is empty. His camera is still rolling, and its silvered plate is warm. Outside, it has started to rain.',
+      note: '"The plate keeps every light that touches it. What it keeps, is."',
+      text: 'The strip under the street holds the last frames the camera saw. Choose one, step inside it, and the rain stands still.',
+      hint: 'Click a frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to look through the viewfinder · <kbd>F</kbd> step inside · <kbd>Space</kbd> step back out',
       map: [
         '...........',
         '...........',
@@ -64,16 +72,17 @@
       ],
       objects: [[4, 6], [4, 2], [5, 5], [5, 1], [6, 4], [6, 0]].map(([c, k]) =>
         ({ type: 'dark', kind: 'rain', path: phase(line([c, 0], [c, 6]), k) })),
-      checks: [
-        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
-      ],
+      allow: { maxE: 1 },
+      checks: [{ label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' }],
     },
     {
       id: 'trail',
       name: 'Trail',
       assumption: 'A moving thing is in one place.',
-      text: 'Two ferries, and they never meet. The camera can now stack several frames on one plate: a lantern leaves a trail of light everywhere it passed, and light is solid.',
-      hint: 'Drag across the strip (or <kbd>W</kbd> <kbd>S</kbd>) to use several frames · <kbd>F</kbd> step inside · fewer frames beat par',
+      story: 'The canal ferries carry lanterns, and they never meet.',
+      note: '"A lantern that moves is not in one place. On the plate, it is in all of them."',
+      text: 'Now you can stack several frames on one plate. Light is solid everywhere it was.',
+      hint: 'Drag across the strip (or <kbd>W</kbd> <kbd>S</kbd>) to use several frames · fewer frames of film beat par',
       map: [
         '............',
         '............',
@@ -95,7 +104,9 @@
       id: 'boulevard',
       name: 'Boulevard du Temple',
       assumption: 'A long exposure only adds.',
-      text: 'Paris, 1838. The street was busy, but Daguerre\'s plate needed minutes: everyone who kept moving vanished from it. People are dark: they only stay solid where they stood for more than half the frames.',
+      story: 'Aubert\'s most famous plate shows the Boulevard du Temple at noon: a busy street, and not one passer-by in it.',
+      note: '"Only what stands still is kept."',
+      text: 'People are dark: they stay solid only where they stood for more than half of the frames.',
       hint: 'More frames erase whoever keeps moving · par is lower than you think',
       map: [
         '##############',
@@ -105,31 +116,85 @@
         '##############',
       ],
       objects: [{ type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([4, 3], [9, 3]) }],
+      checks: [{ label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' }],
+    },
+    {
+      id: 'pontneuf',
+      name: 'Pont Neuf',
+      assumption: 'One exposure does one thing.',
+      story: 'The old bridge has a hole in it, and a man pacing on the far side who will not let you by.',
+      note: '"Light adds. People subtract. The same plate does both."',
+      text: '',
+      hint: 'One plate can keep the ferries and lose the crowd',
+      map: [
+        '################',
+        '################',
+        '#..............#',
+        '#S............G#',
+        '####......######',
+        '####......######',
+      ],
+      objects: [
+        { type: 'light', path: pingpong([4, 4], [6, 4]) },
+        { type: 'light', path: pingpong([7, 4], [9, 4]) },
+        { type: 'dark', kind: 'walker', shape: PERSON, path: phase(pingpong([10, 3], [13, 3]), 3) },
+      ],
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
+      ],
+    },
+    {
+      id: 'return',
+      name: 'Return',
+      assumption: 'You leave a photograph where you entered it.',
+      story: 'Aubert\'s rooms are above the canal, up a lift that only works in the living city.',
+      note: '"A plate is a door, not a home. Step out where you need to be."',
+      text: 'In a photograph the lift is only a pillar of light.',
+      hint: 'Space steps out of the photograph wherever you are standing in it',
+      map: [
+        '..............',
+        '..............',
+        '............G.',
+        '...........###',
+        '...........###',
+        '...........###',
+        'S..........###',
+        '###.....##.###',
+        '###.....##.###',
+      ],
+      objects: [
+        { type: 'light', path: pingpong([3, 7], [4, 7]) },
+        { type: 'light', path: phase(pingpong([5, 7], [7, 7]), 2) },
+        { type: 'light', path: pingpong([10, 7], [10, 3]) },
+      ],
       checks: [
         { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
       ],
     },
     {
       id: 'double',
-      name: 'Double exposure',
+      name: 'Two moments',
       assumption: 'A photograph is one moment.',
-      text: 'Use too many frames and the lift lantern walls off the bridge. The camera can now stack two separate runs of frames on the same plate.',
-      hint: 'Shift-click or <kbd>Tab</kbd> on the strip to start a second run of frames',
+      story: 'Under the arcade the lift lantern walls off the bridge whenever you use too many frames.',
+      note: '"Nothing says a plate may hold only one moment."',
+      text: 'Now you can stack two separate runs of frames on the same plate.',
+      hint: 'Shift-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
       map: CEIL,
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
         { type: 'light', path: phase(pingpong([5, 3], [5, 6]), 3) },
       ],
       allow: { double: true },
-      checks: [
-        { label: 'no double exposure', opts: { allow: { double: false } }, expect: 'unsolvable' },
-      ],
+      checks: [{ label: 'no second run', opts: { allow: { double: false } }, expect: 'unsolvable' }],
     },
     {
       id: 'ghost',
-      name: 'Ghost',
+      name: 'The watchman',
       assumption: 'Someone standing still cannot be erased.',
-      text: 'The sentry hardly ever leaves his post. Once in a while he steps back into his box.',
+      story: 'The night watchman at the bridge hardly ever leaves his post. Once in a while he steps back into his box.',
+      note: '"Half there is not there."',
+      text: '',
       hint: 'Every frame on the plate counts, from both runs',
       map: [
         '............',
@@ -145,9 +210,33 @@
         { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, 4, 'back']].concat(stay([7, 4], 5)) },
       ],
       allow: { double: true },
-      checks: [
-        { label: 'no double exposure', opts: { allow: { double: false } }, expect: 'unsolvable' },
+      checks: [{ label: 'no second run', opts: { allow: { double: false } }, expect: 'unsolvable' }],
+    },
+    {
+      id: 'aubert',
+      name: 'The man who stood still',
+      assumption: 'The kept are gone.',
+      story: 'At the bootblack\'s stand on the boulevard, a pale man has stood for three days and nobody sees him. It is Aubert. He stood still so long that the plate kept him. Outside a photograph he is only a reflection.',
+      note: '"What it keeps, is."',
+      text: '',
+      hint: 'Inside a photograph, what the plate keeps is solid enough to climb',
+      map: [
+        '................',
+        '................',
+        '..............G.',
+        '.............###',
+        '.............###',
+        'S............###',
+        '################',
       ],
+      objects: [
+        { type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([3, 5], [8, 5]) },
+        { type: 'dark', kind: 'walker', shape: PERSON, path: phase(pingpong([3, 5], [8, 5]), 5) },
+        { type: 'dark', kind: 'kept', path: stay([11, 5], 1) },
+        { type: 'dark', kind: 'kept', shape: PERSON, path: stay([12, 5], 1) },
+      ],
+      checks: [{ label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' }],
+      ending: 'Aubert climbs down out of the silver and stretches like a man after a long sleep. "You learned to see the way the plate sees," he says. "Now help me remember how to move."',
     },
   ];
 
