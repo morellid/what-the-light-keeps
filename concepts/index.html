@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Long exposure - art direction concepts</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
   body { margin:0; background:#0e0f16; color:#e9dfc8; font:15px/1.5 Inter, sans-serif; }
   main { max-width:1000px; margin:0 auto; padding:28px 20px 60px; }
@@ -14,19 +14,20 @@
 </style></head>
 <body><main>
 <h1>Long exposure: art direction</h1>
-<p class="lede">The same night on a Paris quay (gas lamps, Haussmann fa&ccedil;ades, the lantern ferry, the watchman and the boy with the camera), painted six ways. Same shapes, same layout: only the style changes.</p>
+<p class="lede">The same night on a Paris quay (gas lamps, Haussmann fa&ccedil;ades, the lantern ferry, the watchman and the boy with the camera), painted eight ways (two of them the notebook idea). Same shapes, same layout: only the style changes.</p>
 <div id="list"></div>
 </main>
 <script src="scene.js"></script>
 <script src="styles.js"></script>
 <script>
 (async () => {
-  try { await document.fonts.ready; } catch (e) {}
-  const order = (new URLSearchParams(location.search).get('only') || 'pixel,watercolour,etching,poster,shadow,nocturne').split(',');
+  try { await Promise.all(['700 26px Caveat', '500 22px Caveat', '700 44px "Cormorant Garamond"', 'italic 600 18px "Cormorant Garamond"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
+  const order = (new URLSearchParams(location.search).get('only') || 'notebook,notebookPhoto,pixel,watercolour,etching,poster,shadow,nocturne').split(',');
   order.forEach((k, i) => {
     const st = STYLES[k], f = document.createElement('figure'), c = document.createElement('canvas'), dpr = 2;
     c.width = W * dpr; c.height = H * dpr; c.id = 'c-' + k;
-    const g = c.getContext('2d'); g.scale(dpr, dpr); st.draw(g);
+    const g = c.getContext('2d'); g.scale(dpr, dpr); st.draw(g, 0);
+    if (st.animate) { let fr = 0; setInterval(() => { fr++; g.setTransform(dpr, 0, 0, dpr, 0, 0); st.draw(g, fr); }, 160); }   // ~6 redraws a second: the hand-drawn boil
     const cap = document.createElement('figcaption'); const b = document.createElement('b'); b.textContent = `${i + 1}. ${st.name}`;
     cap.appendChild(b); cap.appendChild(document.createTextNode(st.blurb));
     f.appendChild(c); f.appendChild(cap); document.getElementById('list').appendChild(f);

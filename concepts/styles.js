@@ -225,3 +225,125 @@ STYLES.nocturne = { name: 'Nocturne (Japonisme and Impressionist light)', blurb:
   g.save(); g.translate(57, 109); g.rotate(Math.PI / 2); g.fillStyle = '#7a2e24'; g.font = 'italic 600 17px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.fillText('Quai, la nuit', 0, 6); g.restore();
   g.fillStyle = '#b8402f'; g.fillRect(44, 192, 26, 26); g.fillStyle = '#e9dcc0'; g.font = '700 15px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.fillText('A', 57, 211); g.textAlign = 'left';
 } };
+
+// 7. NOTEBOOK: the father's sketchbook coming to life. Pencil and ink on a page, watercolour only where there
+// is light (and the boy's scarf); the sketch fades out toward the margins; notes in his hand. Levels = pages.
+function notebookPage(g, r) {
+  g.fillStyle = '#2b211a'; g.fillRect(0, 0, W, H);                       // the desk
+  g.fillStyle = '#d9cdb3'; g.fillRect(40, 26, 900, 500); g.fillStyle = '#e2d7bf'; g.fillRect(36, 22, 900, 500);   // page stack
+  g.fillStyle = '#efe6d1'; g.fillRect(32, 18, 900, 500);
+  const gut = g.createLinearGradient(32, 0, 100, 0); gut.addColorStop(0, 'rgba(70,50,30,0.35)'); gut.addColorStop(1, 'rgba(70,50,30,0)'); g.fillStyle = gut; g.fillRect(32, 18, 70, 500);
+  g.strokeStyle = 'rgba(90,70,50,0.5)'; g.setLineDash([3, 9]); g.beginPath(); g.moveTo(44, 30); g.lineTo(44, 508); g.stroke(); g.setLineDash([]);   // binding stitches
+  const n = document.createElement('canvas'); n.width = 300; n.height = 160; const nq = n.getContext('2d'), nd = nq.createImageData(300, 160);
+  for (let i = 0; i < nd.data.length; i += 4) { const v = 215 + r() * 40; nd.data[i] = v; nd.data[i + 1] = v * 0.97; nd.data[i + 2] = v * 0.9; nd.data[i + 3] = 255; }
+  nq.putImageData(nd, 0, 0); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.22; g.drawImage(n, 32, 18, 900, 500); g.restore();
+}
+// Hand-drawn: a slow warp bends every straight line (buildings lean, rows sag), each element gets its own
+// small error, strokes overshoot their corners, and the whole drawing "boils" between a few redraws.
+function handWarp(seed) {
+  const k = rng(seed), a1 = k() * 6, a2 = k() * 6, a3 = k() * 6;
+  return ([x, y]) => [x + 3.5 * Math.sin(y / 47 + a1) + 2 * Math.sin(y / 13 + x / 90 + a3), y + 3 * Math.sin(x / 71 + a2) + 1.2 * Math.sin(x / 17 + a1)];
+}
+function handItem(it, k, warp) {
+  // per-item error: windows wander and change size, chimneys tilt, buildings lean from their base
+  let pts = it.pts.map(p => p.slice());
+  const [x0, y0, x1, y1] = bbox(pts), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (it.kind === 'window') { const dx = (k() - 0.5) * 4, dy = (k() - 0.5) * 4, s = 0.88 + k() * 0.22, rot = (k() - 0.5) * 0.12; pts = pts.map(([x, y]) => { const u = (x - cx) * s, v = (y - cy) * s; return [cx + dx + u * Math.cos(rot) - v * Math.sin(rot), cy + dy + u * Math.sin(rot) + v * Math.cos(rot)]; }); }
+  else if (it.kind === 'stone' || it.kind === 'roof') { const lean = (k() - 0.5) * 0.05; pts = pts.map(([x, y]) => [x + (GROUND - y) * lean, y]); }
+  else if (it.kind !== 'line') pts = pts.map(([x, y]) => [x + (k() - 0.5) * 1.5, y + (k() - 0.5) * 1.5]);
+  return pts.map(warp);
+}
+function sketchLine(g, k, x0, y0, x1, y1, a, w) {
+  // one pencil stroke: overshoots both ends, bows a little, pressure varies along it
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, o0 = 1 + k() * 5, o1 = 1 + k() * 5;
+  const ax = x0 - ux * o0, ay = y0 - uy * o0, bx = x1 + ux * o1, by = y1 + uy * o1, bow = (k() - 0.5) * Math.min(6, L * 0.05);
+  const mx = (ax + bx) / 2 - uy * bow, my = (ay + by) / 2 + ux * bow, steps = Math.max(2, Math.round(L / 18));
+  let px = ax, py = ay;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, qx = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * mx + t * t * bx, qy = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * my + t * t * by;
+    g.strokeStyle = `rgba(48,44,52,${a * (0.65 + k() * 0.5)})`; g.lineWidth = w * (0.7 + k() * 0.6);
+    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke(); px = qx; py = qy;
+  }
+}
+function sketchPoly(g, k, pts, close, a, w, passes = 2) {
+  for (let p = 0; p < passes; p++) for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+    if (p && k() < 0.35) continue;            // second pass skips some edges, as a hand would
+    sketchLine(g, k, x0, y0, x1, y1, a, w);
+  }
+}
+function notebookSketch(r, seed = 1) {
+  const k = rng(seed * 977), warp = handWarp(seed % 2 ? 3 : 5);   // the boil changes strokes, the warp barely moves
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const g = c.getContext('2d'); g.scale(2, 2); g.lineCap = 'round';
+  const blot = (x, y, rx, ry, col, a) => { g.save(); g.globalCompositeOperation = 'multiply'; g.filter = 'blur(4px)'; g.fillStyle = col; for (let j = 0; j < 7; j++) { g.globalAlpha = a * 0.33; g.beginPath(); g.ellipse(x + (k() - 0.5) * rx * 0.8, y + (k() - 0.5) * ry * 0.8, rx * (0.35 + k() * 0.5), ry * (0.35 + k() * 0.5), k() * 3, 0, 7); g.fill(); } g.restore(); };
+  const fillWobbly = (pts, col) => { g.fillStyle = col; path(g, wobble(pts, 2.2, k)); g.fill(); };
+  blot(790, 110, 200, 80, '#8fa6cf', 0.6); blot(480, 470, 110, 60, '#6f8fc2', 0.7);
+  for (const it of SCENE.items) {
+    const pts = handItem(it, k, warp);
+    if (it.kind === 'far') { sketchPoly(g, k, pts, false, 0.3, 0.8, 1); continue; }
+    if (it.kind === 'line') { sketchPoly(g, k, pts, false, 0.5, 1); if (it.balcony) { for (let x = pts[0][0]; x < pts[1][0]; x += 4 + k() * 3) sketchLine(g, k, x, pts[0][1] + (x - pts[0][0]) * (pts[1][1] - pts[0][1]) / (pts[1][0] - pts[0][0]), x + (k() - 0.5), pts[0][1] - 6, 0.35, 0.7); } continue; }
+    if (it.kind === 'window') {
+      if (it.lit) { g.fillStyle = 'rgba(236,178,80,0.7)'; path(g, wobble(pts, 1.6, k)); g.fill(); sketchPoly(g, k, pts, true, 0.45, 0.8, 1); continue; }
+      const [x0, y0, x1, y1] = bbox(pts); g.save(); path(g, pts); g.clip();
+      for (let t = x0 - 14; t < x1 + 4; t += 2.6 + k() * 1.4) sketchLine(g, k, t, y1, t + 12, y0, 0.4, 0.7);
+      g.restore(); sketchPoly(g, k, pts, true, 0.5, 0.8, 1); continue;
+    }
+    if (it.kind === 'figure' || it.kind === 'iron' || (it.kind === 'wood' && it.pts[0][1] > GROUND)) { fillWobbly(pts, '#241c18'); continue; }
+    if (it.kind === 'player') { fillWobbly(pts, '#4a3428'); continue; }
+    if (it.kind === 'wood') { fillWobbly(pts, '#2e2420'); continue; }
+    if (it.kind === 'scarf') { fillWobbly(pts, '#c4372c'); continue; }
+    if (it.kind === 'light' || it.kind === 'brass') continue;
+    sketchPoly(g, k, pts, true, it.kind === 'stone' ? 0.55 : 0.45, 1.1);
+    if (it.kind === 'roof' || it.kind === 'shop' || it.kind === 'awning') { const [x0, y0, x1, y1] = bbox(pts); g.save(); path(g, pts); g.clip(); for (let t = x0 - 60; t < x1; t += 4 + k() * 4) sketchLine(g, k, t, y1, t + 40, y0, it.kind === 'awning' ? 0.3 : 0.22, 0.7); g.restore(); }
+    if (it.kind === 'quay') { const [x0, , x1] = bbox(pts); for (let y = GROUND + 16; y < H; y += 13 + k() * 6) sketchLine(g, k, x0 + k() * 30, y, x1 - k() * 30, y + (k() - 0.5) * 4, 0.28, 0.8); }
+  }
+  for (const [x, y, rr, a] of SCENE.lights) if (a >= 1) { const [wx, wy] = warp([x, y]); blot(wx, wy, rr * 0.5, rr * 0.5, '#f2b84a', 0.9); }
+  for (const it of SCENE.items) if (it.kind === 'light') { const pts = handItem(it, k, warp); g.fillStyle = '#f7d27a'; path(g, wobble(pts, 1.2, k)); g.fill(); sketchPoly(g, k, pts, true, 0.6, 0.9, 1); }
+  // the sketch fades toward the edges of the drawing, unfinished
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createRadialGradient(W / 2, H / 2 + 10, 230, W / 2, H / 2 + 10, 520); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = m; g.fillRect(0, 0, W, H);
+  return c;
+}
+function notebookNotes(g) {
+  g.fillStyle = '#3a2a1e'; g.font = '700 26px Caveat, cursive'; g.fillText("Quai de l'Horloge, neuf heures", 90, 62);
+  g.font = '500 22px Caveat, cursive'; g.fillStyle = '#4a3628';
+  g.fillText('il ne bouge jamais —', 680, 462); g.fillText('only what stands still is kept', 670, 486);
+  g.strokeStyle = '#4a3628'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(685, 444); g.quadraticCurveTo(680, 420, 660, 400); g.stroke(); g.beginPath(); g.moveTo(660, 400); g.lineTo(662, 412); g.moveTo(660, 400); g.lineTo(671, 405); g.stroke();
+  g.fillText('p. 8', 880, 506);
+}
+STYLES.notebook = { name: 'The notebook', blurb: 'Your father\u2019s sketchbook come to life: pencil and ink, watercolour only where there is light, notes in his hand. Nothing is ruled: buildings lean, windows wander, strokes overshoot their corners, and the drawing \u201cboils\u201d (redrawn a few times a second, as in hand-drawn animation) so the page breathes. Each level is a page; finishing one turns it.', frames: null,
+  draw(g, frame = 0) {
+    if (!this.frames) { this.frames = [1, 2, 3].map(sd => notebookSketch(rng(31), sd)); }
+    const r = rng(31); notebookPage(g, r);
+    g.save(); g.translate(78, 44); g.scale(0.85, 0.85); g.drawImage(this.frames[frame % 3], 0, 0, W, H);
+    // gaslight flicker over the inked lamps
+    g.globalCompositeOperation = 'multiply';
+    for (const [x, y, rr, a] of SCENE.lights) if (a >= 1) { const f = 0.12 + 0.1 * Math.sin(frame * 1.7 + x); g.fillStyle = `rgba(240,170,60,${f})`; g.beginPath(); g.ellipse(x, y, rr * 0.32, rr * 0.3, 0, 0, 7); g.fill(); }
+    g.restore();
+    notebookNotes(g);
+  },
+  animate: true } ;
+STYLES.notebookPhoto = { name: 'The notebook, inside a photograph', blurb: 'Stepping into a photograph pastes a silvered print onto the page: sepia, grain, held down by tape. The print is the same drawing, developed: toned silver and grain. Here three frames turned the ferry\u2019s lantern into a bridge of light.', draw(g) {
+  const r = rng(31); notebookPage(g, r);
+  g.save(); g.translate(78, 44); g.scale(0.85, 0.85); g.globalAlpha = 0.5; g.drawImage(notebookSketch(r), 0, 0, W, H); g.restore();
+  notebookNotes(g);
+  // the print: the same scene, toned, with a light trail and a ghost
+  const pw = 540, ph = 304, c = document.createElement('canvas'); c.width = pw * 2; c.height = ph * 2; const q = c.getContext('2d'); q.scale(2 * pw / W, 2 * ph / H);
+  // the print is the same hand drawing, developed: toned silver, dark sky, the watchman half gone
+  q.fillStyle = '#b39a76'; q.fillRect(0, 0, W, H);
+  const sky = q.createLinearGradient(0, 0, 0, GROUND); sky.addColorStop(0, '#5a4834'); sky.addColorStop(1, '#a88e6c'); q.fillStyle = sky; q.fillRect(0, 0, W, GROUND);
+  q.save(); q.filter = 'sepia(1) contrast(1.25) brightness(1.05)'; q.globalCompositeOperation = 'multiply'; q.drawImage(notebookSketch(rng(31), 2), 0, 0, W, H); q.restore();
+  const [mx, my, mr] = SCENE.moon; q.fillStyle = '#e8d8b4'; q.beginPath(); q.arc(mx, my, mr, 0, 7); q.fill();
+  // the lantern's path across three frames: a bridge of light over the canal
+  q.save(); q.globalCompositeOperation = 'lighter'; const tr = q.createLinearGradient(390, 0, 570, 0); tr.addColorStop(0, 'rgba(255,236,190,0.75)'); tr.addColorStop(0.5, 'rgba(255,244,214,0.95)'); tr.addColorStop(1, 'rgba(255,236,190,0.75)');
+  q.fillStyle = tr; q.filter = 'blur(3px)'; q.fillRect(386, GROUND - 52, 188, 24); q.filter = 'none'; q.fillStyle = 'rgba(255,248,226,0.9)'; q.fillRect(390, GROUND - 44, 180, 8); q.restore();
+  const v = q.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,12,6,0.6)'); q.fillStyle = v; q.fillRect(0, 0, W, H);
+  const gr = q.getImageData(0, 0, c.width, c.height), d = gr.data; for (let i = 0; i < d.length; i += 4) { const k = (r() - 0.5) * 26; d[i] += k; d[i + 1] += k; d[i + 2] += k; } q.putImageData(gr, 0, 0);
+  g.save(); g.translate(330, 96); g.rotate(-0.025);
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-6, 6, pw + 28, ph + 28);
+  g.fillStyle = '#e8dcc0'; g.fillRect(-14, -14, pw + 28, ph + 28); g.drawImage(c, 0, 0, pw, ph);
+  g.fillStyle = 'rgba(232,222,190,0.75)'; g.save(); g.translate(-10, -6); g.rotate(-0.6); g.fillRect(-30, -10, 70, 22); g.restore(); g.save(); g.translate(pw + 8, ph + 4); g.rotate(-0.6); g.fillRect(-36, -10, 70, 22); g.restore();
+  g.restore();
+  g.fillStyle = '#3a2a1e'; g.font = '500 20px Caveat, cursive'; g.fillText('3 frames — the lantern became a bridge', 360, 438);
+} };
