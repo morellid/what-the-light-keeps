@@ -14,7 +14,7 @@
 </style></head>
 <body><main>
 <h1>Long exposure: art direction</h1>
-<p class="lede">The same night on a Paris quay (gas lamps, Haussmann fa&ccedil;ades, the lantern ferry, the watchman and the boy with the camera), painted five ways. Same shapes, same layout: only the style changes.</p>
+<p class="lede">The same night on a Paris quay (gas lamps, Haussmann fa&ccedil;ades, the lantern ferry, the watchman and the boy with the camera), painted six ways. Same shapes, same layout: only the style changes.</p>
 <div id="list"></div>
 </main>
 <script src="scene.js"></script>
@@ -22,7 +22,7 @@
 <script>
 (async () => {
   try { await document.fonts.ready; } catch (e) {}
-  const order = (new URLSearchParams(location.search).get('only') || 'pixel,watercolour,etching,poster,shadow').split(',');
+  const order = (new URLSearchParams(location.search).get('only') || 'pixel,watercolour,etching,poster,shadow,nocturne').split(',');
   order.forEach((k, i) => {
     const st = STYLES[k], f = document.createElement('figure'), c = document.createElement('canvas'), dpr = 2;
     c.width = W * dpr; c.height = H * dpr; c.id = 'c-' + k;

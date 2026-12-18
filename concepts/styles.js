@@ -174,3 +174,54 @@ STYLES.shadow = { name: 'Shadow theatre', blurb: 'Black cut-outs against a glowi
   const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.65)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   g.fillStyle = '#3a0f14'; g.fillRect(0, 0, W, 14); for (let x = 0; x < W; x += 40) { g.beginPath(); g.arc(x + 20, 14, 20, 0, Math.PI); g.fill(); }
 } };
+
+// 6. NOCTURNE: Japonisme flat shapes (Hiroshige's night prints) with Impressionist light (Caillebotte's wet
+// pavements, Monet's broken reflections). Flat woodblock colour, gradated sky, rain, light as dabs of paint.
+STYLES.nocturne = { name: 'Nocturne (Japonisme and Impressionist light)', blurb: 'Flat woodblock shapes and a gradated indigo sky, after the Japanese prints Paris fell for in the 1870s; light painted in broken dabs, as Caillebotte and Monet painted wet streets. Silhouettes stay crisp for play; only light is loose.', draw(g) {
+  const r = rng(21);
+  // bokashi sky: a deep indigo band fading down to a pale grey-blue horizon
+  const sky = g.createLinearGradient(0, 0, 0, GROUND); sky.addColorStop(0, '#16224a'); sky.addColorStop(0.28, '#2b3f6e'); sky.addColorStop(0.75, '#7f8fa8'); sky.addColorStop(1, '#a9a7a0');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const [mx, my, mr] = SCENE.moon; g.fillStyle = '#efe4c4'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+  g.fillStyle = 'rgba(22,34,74,0.55)'; g.beginPath(); g.ellipse(mx - 20, my + 6, 120, 9, -0.05, 0, 7); g.fill();   // a cloud bar across the moon
+  const P = { far: '#5e6c88', stone: '#6c6870', roof: '#3c4862', shop: '#3a3442', quay: '#454753', water: '#22305a', iron: '#1c2032', wood: '#6a4630', figure: '#1c2032', player: '#5a3a2c', scarf: '#c43a2e', brass: '#d6a548', light: '#ffe6a6', winDark: '#363b52', winLit: '#e8b05a', red: '#9e4a3c', green: '#4f6e5a' };
+  // flat shapes with a slight misregistration, like a print pulled from several blocks
+  for (const it of SCENE.items) {
+    if (it.kind === 'line') { g.strokeStyle = 'rgba(28,32,50,0.8)'; g.lineWidth = it.w * 0.8; path(g, it.pts, false); g.stroke(); if (it.balcony) { g.lineWidth = 0.8; for (let x = it.pts[0][0]; x < it.pts[1][0]; x += 5) { g.beginPath(); g.moveTo(x, it.pts[0][1]); g.lineTo(x, it.pts[0][1] - 7); g.stroke(); } } continue; }
+    if (it.kind === 'light') continue;
+    const col = it.kind === 'window' ? (it.lit ? P.winLit : P.winDark) : it.kind === 'awning' ? P[it.hue] : P[it.kind];
+    g.fillStyle = col; g.save(); g.translate((r() - 0.5) * 1.4, (r() - 0.5) * 1.4); path(g, it.pts); g.fill(); g.restore();
+    if (it.kind === 'stone') {       // a darker block for the shadow side of each building
+      const [x0, y0, x1, y1] = bbox(it.pts); g.fillStyle = 'rgba(40,44,70,0.28)'; g.fillRect(x1 - (x1 - x0) * 0.18, y0, (x1 - x0) * 0.18, y1 - y0);
+    }
+  }
+  // Impressionist light: halo of short dabs around each source, and long broken reflections on the wet quay and water
+  const dab = (x, y, len, ang, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.stroke(); };
+  g.save(); g.lineCap = 'round';
+  const warm = ['rgba(255,214,130,0.55)', 'rgba(240,160,80,0.45)', 'rgba(255,236,180,0.6)', 'rgba(210,120,70,0.35)'];
+  for (const [x, y, rr, a] of SCENE.lights) {
+    g.save(); g.globalCompositeOperation = 'screen';
+    const gl = g.createRadialGradient(x, y, 0, x, y, rr); gl.addColorStop(0, `rgba(255,200,120,${0.38 * a})`); gl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gl; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); g.restore();
+    const n = a >= 1 ? 34 : 0;
+    for (let i = 0; i < n; i++) { const t = r() * Math.PI * 2, d = (0.15 + Math.sqrt(r()) * 0.3) * rr; dab(x + Math.cos(t) * d, y + Math.sin(t) * d, 3 + r() * 5, r() * 0.6 - 0.3, warm[i % 4], 2 + r() * 2); }
+    if (a >= 1) for (let i = 0; i < 46; i++) {   // reflection: a column of horizontal strokes below the light, widening downward
+      const yy = GROUND + 6 + r() * (H - GROUND - 10), spread = 6 + (yy - GROUND) * 0.18;
+      dab(x - spread / 2 + r() * spread, yy, 6 + r() * 12, 0, warm[i % 4], 2 + r() * 1.5);
+    }
+  }
+  for (let i = 0; i < 90; i++) { const yy = GROUND + 14 + r() * (H - GROUND - 14); dab(372 + r() * 200, yy, 8 + r() * 18, 0, r() < 0.5 ? 'rgba(110,130,180,0.5)' : 'rgba(40,56,100,0.6)', 2); }
+  g.restore();
+  for (const it of SCENE.items) if (it.kind === 'light') { g.fillStyle = P.light; path(g, it.pts); g.fill(); }
+  // Hiroshige rain: long fine slanted lines over everything
+  g.save(); g.strokeStyle = 'rgba(30,36,60,0.32)'; g.lineWidth = 0.8;
+  for (let i = 0; i < 520; i++) { const x = r() * (W + 200) - 100, y = r() * H, L = 40 + r() * 70; g.beginPath(); g.moveTo(x, y); g.lineTo(x - L * 0.18, y + L); g.stroke(); }
+  g.restore();
+  // woodgrain: long horizontal streaks of paper and block texture
+  const n = document.createElement('canvas'); n.width = 60; n.height = 270; const nq = n.getContext('2d'), nd = nq.createImageData(60, 270);
+  for (let y = 0; y < 270; y++) { const row = 225 + r() * 30; for (let x = 0; x < 60; x++) { const i = (y * 60 + x) * 4, v = row + (r() - 0.5) * 14; nd.data[i] = v; nd.data[i + 1] = v * 0.98; nd.data[i + 2] = v * 0.93; nd.data[i + 3] = 255; } }
+  nq.putImageData(nd, 0, 0); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.5; g.imageSmoothingEnabled = true; g.drawImage(n, 0, 0, W, H); g.restore();
+  // cartouche, as on a print
+  g.fillStyle = '#e9dcc0'; g.fillRect(40, 34, 34, 150); g.strokeStyle = '#7a2e24'; g.lineWidth = 2; g.strokeRect(40, 34, 34, 150);
+  g.save(); g.translate(57, 109); g.rotate(Math.PI / 2); g.fillStyle = '#7a2e24'; g.font = 'italic 600 17px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.fillText('Quai, la nuit', 0, 6); g.restore();
+  g.fillStyle = '#b8402f'; g.fillRect(44, 192, 26, 26); g.fillStyle = '#e9dcc0'; g.font = '700 15px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.fillText('A', 57, 211); g.textAlign = 'left';
+} };
