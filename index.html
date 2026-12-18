@@ -6,9 +6,9 @@
 <title>Long exposure - prototype</title>
 <meta name="claude:search" content="A puzzle platformer prototype set on a night street where you carry an old camera. The world moves on its own; hold the shutter to take a long exposure and step inside the photograph, where moving lanterns become bridges of light and passers-by vanish. Painted night scenes, glowing lanterns, sepia photographs with light trails.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0d0f1a; --ink:#ece4d3; --mute:#9b97a6; --gold:#ffc861; --cyan:#7fe0dc; --bad:#ff7a6b; }
+  :root { --paper:#efe6d1; --inkc:#2a211c; --bg:#211913; --ink:#ece4d3; --mute:#9b97a6; --gold:#ffc861; --cyan:#7fe0dc; --bad:#ff7a6b; }
   * { box-sizing:border-box; min-width:0; }
   html, body { margin:0; background:var(--bg); color:var(--ink); }
   body { font:15px/1.5 Inter, system-ui, sans-serif; overflow-x:clip; }
@@ -20,30 +20,34 @@
   #dots button { width:30px; height:30px; border-radius:50%; border:1px solid #3a3a52; background:#151829; color:var(--mute); font:600 12px Inter, sans-serif; cursor:pointer; }
   #dots button.cur { border-color:var(--gold); color:var(--ink); }
   #dots button.done { background:#3b3220; color:var(--gold); }
-  #stageWrap { position:relative; margin-top:12px; border-radius:10px; overflow:hidden; box-shadow:0 18px 60px rgba(0,0,0,.55); background:#05060b; max-width:100%; }
+  #stageWrap { position:relative; margin-top:12px; border-radius:3px 8px 8px 3px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.6), inset 14px 0 18px -10px rgba(70,50,30,.35); background:var(--paper); max-width:100%; perspective:1800px; }
+  #pageHead { display:flex; justify-content:space-between; align-items:baseline; padding:6px 18px 0; font:700 26px Caveat, cursive; color:#3a2a1e; }
+  #pageHead #pgNo { font-weight:500; font-size:20px; color:#6a5440; }
+  .flip { position:absolute; left:0; transform-origin:left center; pointer-events:none; animation:flip .75s cubic-bezier(.45,.05,.55,.95) forwards; box-shadow:0 0 40px rgba(0,0,0,.35); backface-visibility:hidden; }
+  @keyframes flip { 0% { transform:rotateY(0deg); filter:brightness(1); } 100% { transform:rotateY(-110deg); filter:brightness(.55); opacity:.2; } }
   canvas#view { display:block; max-width:100%; }
-  #card { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(6,7,14,.62); backdrop-filter:blur(2px); transition:opacity .35s; }
+  #card { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(40,28,18,.28); transition:opacity .35s; }
   #card.hide { opacity:0; pointer-events:none; }
-  #card .box { max-width:560px; padding:26px 30px; text-align:center; }
-  #card .n { color:var(--mute); font-size:13px; }
+  #card .box { max-width:580px; padding:24px 32px; text-align:center; background:#f4ecda; color:var(--inkc); transform:rotate(-1.2deg); box-shadow:0 10px 30px rgba(0,0,0,.35); border-radius:2px; }
+  #card .n { color:#7a6650; font:500 20px Caveat, cursive; }
   #card h2 { font:700 44px/1.05 "Cormorant Garamond", Georgia, serif; margin:6px 0 10px; }
   #card p { margin:0 0 8px; font-size:17px; }
-  #card .story { font:400 20px/1.35 "Cormorant Garamond", Georgia, serif; color:#e9dfc8; margin-bottom:12px; }
-  #card .note { color:var(--gold); font:italic 500 21px "Cormorant Garamond", Georgia, serif; margin:0 0 12px; }
+  #card .story { font:400 20px/1.35 "Cormorant Garamond", Georgia, serif; color:#2a211c; margin-bottom:12px; }
+  #card .note { color:#7a3a20; font:700 24px/1.2 Caveat, cursive; margin:0 0 12px; }
   #card .note:empty, #card p:empty, #card .as:empty { display:none; }
-  #card .as { color:var(--mute); font-size:13px; letter-spacing:.02em; }
-  #card .go { margin-top:14px; color:var(--mute); font-size:13px; }
+  #card .as { color:#7a6650; font-size:13px; letter-spacing:.02em; }
+  #card .go { margin-top:14px; color:#7a6650; font-size:13px; }
   #bar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   #mode { font:600 13px Inter, sans-serif; display:inline-block; padding:6px 12px; border-radius:20px; background:#1b1e33; border:1px solid #33365a; min-width:170px; text-align:center; }
   #mode.photo { background:#3b3220; border-color:#7a6332; color:var(--gold); }
   #mode.expo { background:#4a1d1d; border-color:#a5483e; color:#ffd2c8; }
-  #stripWrap { margin-top:12px; background:#121423; border:1px solid #262a45; border-radius:10px; padding:10px 12px 12px; }
+  #stripWrap { margin-top:12px; background:#2c2219; border:1px solid #4a3a2c; border-radius:10px; padding:10px 12px 12px; }
   #stripTop { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--mute); font-size:13px; margin-bottom:8px; }
   #stripTop b { color:var(--ink); font-weight:600; }
   #strip { display:flex; gap:4px; overflow-x:auto; padding:8px 2px 4px; user-select:none; touch-action:none; }
-  .fr { position:relative; flex:0 0 auto; border-radius:5px; border:2px solid #23263f; background:#08090f; cursor:pointer; }
+  .fr { position:relative; flex:0 0 auto; border-radius:3px; border:2px solid #4a3a2c; background:#efe6d1; cursor:pointer; }
   .fr canvas { display:block; border-radius:3px; }
-  .fr .n { position:absolute; left:4px; bottom:1px; font:600 10px Inter, sans-serif; color:#8d8aa0; }
+  .fr .n { position:absolute; left:4px; bottom:1px; font:600 10px Inter, sans-serif; color:#6a5440; }
   .fr.blank canvas { opacity:.12; }
   .fr.a { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 14px rgba(255,200,97,.35); }
   .fr.b { border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(127,224,220,.35); }
@@ -75,6 +79,7 @@
     <nav id="dots"></nav>
   </header>
   <div id="stageWrap">
+    <div id="pageHead"><span id="pgTitle"></span><span id="pgNo"></span></div>
     <canvas id="view"></canvas>
     <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardS" class="story"></p><div class="note" id="cardM"></div><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
   </div>
@@ -126,7 +131,14 @@ let filmUsed = 0;
 let cardOpen = true, deadTimer = 0, wonShown = false, flash = 0;
 let bgCache = null, grain = null, pvCanvas = null, thumbs = [];
 
+function turnPage() {   // the old page turns over the new one
+  if (!L || !view.width) return;
+  const c = document.createElement('canvas'); c.width = view.width; c.height = view.height; c.getContext('2d').drawImage(view, 0, 0);
+  c.className = 'flip'; c.style.width = view.style.width; c.style.height = view.style.height; c.style.top = view.offsetTop + 'px';
+  $('stageWrap').appendChild(c); setTimeout(() => c.remove(), 800);
+}
 function loadLevel(i) {
+  const turning = L != null; turnPage();
   levelIdx = (i + LX_LEVELS.length) % LX_LEVELS.length;
   save.level = levelIdx; persist();
   L = LX.compile(LX_LEVELS[levelIdx]);
@@ -135,12 +147,13 @@ function loadLevel(i) {
   anchorF = []; focusF = []; recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
-  $('lvTitle').textContent = L.name;
+  $('lvTitle').textContent = L.name; $('pgTitle').textContent = L.name; $('pgNo').textContent = 'p. ' + (levelIdx + 1);
   $('cardN').textContent = `Level ${levelIdx + 1} of ${LX_LEVELS.length}`;
   $('cardT').textContent = L.name;
   showCard(LX_LEVELS[levelIdx].story || '', LX_LEVELS[levelIdx].note ? 'From your father\u2019s notebook: ' + LX_LEVELS[levelIdx].note : '', L.text || '',
     levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase());
   $('hint').innerHTML = L.hint; tipsShown = 0; showTips();
+  if (turning) { $('card').classList.add('hide'); setTimeout(() => { if (cardOpen) $('card').classList.remove('hide'); }, 650); }
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
   dots(); buildStrip(); hud();
@@ -306,16 +319,16 @@ function buildStrip() {
     const d = document.createElement('div'); d.className = 'fr'; d.dataset.f = f;
     const c = document.createElement('canvas'); c.width = Math.round(w * 2); c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
     const g = c.getContext('2d'); g.scale(2 * s, 2 * s);
-    g.fillStyle = '#141734'; g.fillRect(0, 0, L.W, L.H);
-    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) { g.fillStyle = '#4a4250'; g.fillRect(x, y, 1.02, 1.02); }
+    g.fillStyle = '#efe6d1'; g.fillRect(0, 0, L.W, L.H);
+    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) { g.fillStyle = '#8a7a68'; g.fillRect(x, y, 1.02, 1.02); }
     for (const o of L.objects) {
       const [px, py, back] = LX.pos(o, f);
       for (const [dx, dy] of o.shape) {
-        g.fillStyle = o.type === 'light' ? '#ffc861' : o.kind === 'rain' ? '#bcd6ff' : o.kind === 'kept' ? 'rgba(210,220,240,0.45)' : back ? '#3b3f5e' : '#8e92c0';
+        g.fillStyle = o.type === 'light' ? '#e8a332' : o.kind === 'rain' ? '#6f8fc2' : o.kind === 'kept' ? 'rgba(60,55,60,0.3)' : back ? 'rgba(40,32,28,0.3)' : '#2a211c';
         if (o.kind === 'rain') g.fillRect(px + 0.4, py + dy, 0.2, 1); else g.fillRect(px + dx + 0.12, py + dy + (o.type === 'light' ? 0.2 : 0.05), 0.76, o.type === 'light' ? 0.6 : 0.95);
       }
     }
-    if (L.goal) { g.fillStyle = '#ffb35c'; g.fillRect(L.goal[0] + 0.25, L.goal[1] + 0.1, 0.5, 0.9); }
+    if (L.goal) { g.fillStyle = '#d9822e'; g.fillRect(L.goal[0] + 0.25, L.goal[1] + 0.1, 0.5, 0.9); }
     const n = document.createElement('span'); n.className = 'n';
     d.appendChild(c); d.appendChild(n); thumbs.push(d);
   }
@@ -409,349 +422,378 @@ addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.
 $('card').addEventListener('pointerdown', () => { $('card').classList.add('hide'); cardOpen = false; });
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); key(b.dataset.k, true, false); }));
 
-// ---------------- art ----------------
-function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+// ---------------- art: your father's notebook ----------------
+// Everything is drawn by hand on a page: nothing is ruled straight, strokes overshoot their corners and
+// vary in pressure, and the drawing "boils" (it is redrawn slightly differently every frame, as in
+// hand-drawn animation). Visual grammar: what is solid is INKED, what you can pass through is only PENCIL;
+// watercolour appears only where there is light (lanterns, windows, the door) and on the boy's scarf.
+function rng(seed) { seed = (Math.abs(seed | 0) % 2147483646) + 1; return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-
-function buildBackground() {
-  const c = document.createElement('canvas'); c.width = view.width; c.height = view.height;
-  const g = c.getContext('2d'); g.scale(DPR, DPR);
-  const W = L.W * C, H = L.H * C, R = rng(7 + levelIdx * 31);
-  const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0b1030'); sky.addColorStop(0.55, '#1d1f4a'); sky.addColorStop(1, '#4a2f4e');
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + R() * 0.6})`; g.fillRect(R() * W, R() * H * 0.55, R() < 0.9 ? 1 : 2, 1); }
-  const mx = W * (0.72 + R() * 0.18), my = H * 0.17, mr = C * 0.55;
-  const mg = g.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 4);
-  mg.addColorStop(0, 'rgba(255,240,210,0.35)'); mg.addColorStop(1, 'rgba(255,240,210,0)');
-  g.fillStyle = mg; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#f3e7c9'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
-  g.fillStyle = 'rgba(200,185,150,0.35)'; g.beginPath(); g.arc(mx - mr * 0.3, my - mr * 0.1, mr * 0.18, 0, 7); g.arc(mx + mr * 0.25, my + mr * 0.3, mr * 0.12, 0, 7); g.fill();
-  for (const [layer, col, hmin, hmax] of [[0, '#1a1838', 0.35, 0.6], [1, '#120f26', 0.5, 0.8]]) {
-    let x = -10;
-    while (x < W) {
-      const bw = C * (1.2 + R() * 2.2), bh = H * (hmin + R() * (hmax - hmin) * 0.5), top = H - bh;
-      g.fillStyle = col; g.fillRect(x, top, bw, bh);
-      if (R() < 0.5) { g.beginPath(); g.moveTo(x, top); g.lineTo(x + bw / 2, top - C * 0.5); g.lineTo(x + bw, top); g.fill(); }
-      if (R() < 0.4) g.fillRect(x + bw * 0.7, top - C * 0.45, C * 0.18, C * 0.45);
-      for (let wy = top + C * 0.3; wy < H - C * 0.3; wy += C * 0.42) for (let wx = x + C * 0.2; wx < x + bw - C * 0.25; wx += C * 0.38) {
-        if (R() < (layer ? 0.18 : 0.1)) { g.fillStyle = `rgba(255,${180 + R() * 50 | 0},90,${layer ? 0.75 : 0.35})`; g.fillRect(wx, wy, C * 0.13, C * 0.18); }
-      }
-      x += bw + C * 0.05;
-    }
+const PAPER = '#efe6d1', INK = '#2a211c', BOIL_MS = 95, NV = 6;
+let boilStep = 0;
+const K = n => rng(boilStep * 7919 + n * 104729 + 17);
+function pathPts(g, pts, close = true) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (close) g.closePath(); }
+function wob(pts, amt, k) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / (C * 0.22)));
+    for (let j = 0; j < n; j++) { const t = j / n; out.push([x0 + (x1 - x0) * t + (k() - 0.5) * amt, y0 + (y1 - y0) * t + (k() - 0.5) * amt]); }
   }
-  const hz = g.createLinearGradient(0, H * 0.5, 0, H);
-  hz.addColorStop(0, 'rgba(120,80,140,0)'); hz.addColorStop(1, 'rgba(120,80,140,0.25)');
-  g.fillStyle = hz; g.fillRect(0, 0, W, H);
-  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) drawStone(g, x, y, R);
-  return c;
+  return out;
 }
-
-function stoneAt(x, y) { return x >= 0 && y >= 0 && x < L.W && y < L.H && L.stone[y * L.W + x]; }
-function drawStone(g, x, y, R) {
-  const px = x * C, py = y * C;
-  const exposedTop = !stoneAt(x, y - 1);
-  const base = exposedTop ? [74, 66, 78] : [52, 46, 60];
-  g.fillStyle = `rgb(${base})`; g.fillRect(px, py, C + 0.5, C + 0.5);
-  const rows = 3, bh = C / rows;
-  for (let r = 0; r < rows; r++) {
-    const off = ((y * rows + r) % 2) * C * 0.33;
-    for (let bx = -off; bx < C; bx += C * 0.66) {
-      const v = (R() * 22 - 11) | 0;
-      g.fillStyle = `rgb(${base[0] + v + 8},${base[1] + v + 6},${base[2] + v + 6})`;
-      const x0 = Math.max(px, px + bx + 1.5), x1 = Math.min(px + C, px + bx + C * 0.66 - 1.5);
-      g.fillRect(x0, py + r * bh + 1.5, x1 - x0, bh - 3);
-    }
+// one stroke: overshoots both ends, bows a little, pressure varies along it
+function sLine(g, k, x0, y0, x1, y1, a, w, rgb = '48,44,52') {
+  const L0 = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L0, uy = (y1 - y0) / L0, ov = C * 0.07;
+  const ax = x0 - ux * ov * k(), ay = y0 - uy * ov * k(), bx = x1 + ux * ov * k(), by = y1 + uy * ov * k();
+  const bow = (k() - 0.5) * Math.min(C * 0.08, L0 * 0.06), mx = (ax + bx) / 2 - uy * bow, my = (ay + by) / 2 + ux * bow;
+  const steps = Math.max(2, Math.round(L0 / (C * 0.3)));
+  let px = ax, py = ay;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, qx = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * mx + t * t * bx, qy = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * my + t * t * by;
+    g.strokeStyle = `rgba(${rgb},${a * (0.65 + k() * 0.45)})`; g.lineWidth = w * (0.7 + k() * 0.6);
+    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke(); px = qx; py = qy;
   }
-  if (exposedTop) {
-    g.fillStyle = '#a99a8a'; g.fillRect(px, py, C + 0.5, Math.max(3, C * 0.07));
-    g.fillStyle = 'rgba(255,220,170,0.12)'; g.fillRect(px, py, C + 0.5, C * 0.25);
-    if (R() < 0.35) { g.fillStyle = '#3f6b4a'; for (let i = 0; i < 4; i++) g.fillRect(px + R() * C, py - 2, 2, 3 + R() * 4); }
-  }
-  if (!stoneAt(x - 1, y)) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(px, py, 3, C); }
-  if (!stoneAt(x + 1, y)) { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(px + C - 3, py, 3, C); }
 }
+function sPoly(g, k, pts, close, a, w, passes = 2, rgb) {
+  for (let p = 0; p < passes; p++) for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+    if (p && k() < 0.4) continue;
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; sLine(g, k, x0, y0, x1, y1, a, w, rgb);
+  }
+}
+function inkFill(g, k, pts, col, amt = C * 0.03) { g.fillStyle = col; pathPts(g, wob(pts, amt, k)); g.fill(); }
+function hatchIn(g, k, pts, gap, a, w, slope = 0.6) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  g.save(); pathPts(g, pts); g.clip(); const hgt = y1 - y0;
+  for (let t = x0 - hgt * slope - gap; t < x1 + gap; t += gap * (0.75 + k() * 0.5)) sLine(g, k, t, y1, t + hgt * slope, y0, a, w);
+  g.restore();
+}
+// watercolour: a soft irregular blot, pre-rendered once per colour and drawn with multiply
+const blotCache = {};
+function blot(g, x, y, r, col, a) {
+  let s = blotCache[col];
+  if (!s) {
+    s = document.createElement('canvas'); s.width = s.height = 128; const q = s.getContext('2d'), k = rng(col.length * 99 + col.charCodeAt(1));
+    q.filter = 'blur(7px)'; q.fillStyle = col;
+    for (let i = 0; i < 9; i++) { q.globalAlpha = 0.3; q.beginPath(); q.ellipse(64 + (k() - 0.5) * 40, 64 + (k() - 0.5) * 40, 16 + k() * 26, 14 + k() * 24, k() * 3, 0, 7); q.fill(); }
+    blotCache[col] = s;
+  }
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.drawImage(s, x - r, y - r, r * 2, r * 2); g.restore();
+}
+function lineW(kind) { return kind === 'ink' ? Math.max(1.4, C * 0.035) : Math.max(0.9, C * 0.018); }
 
+// ---- the page and the background city (pencil, never solid) ----
 function buildGrain() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d'), im = g.createImageData(256, 256);
   for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 30; }
   g.putImageData(im, 0, 0); return c;
 }
-
-function drawLantern(g, cx, cy, alpha, time) {
-  const x = cx * C, y = cy * C;
-  g.save(); g.globalAlpha = alpha;
-  g.globalCompositeOperation = 'lighter';
-  const glow = g.createRadialGradient(x + C / 2, y + C / 2, 2, x + C / 2, y + C / 2, C * 1.9);
-  glow.addColorStop(0, 'rgba(255,190,90,0.55)'); glow.addColorStop(0.4, 'rgba(255,140,60,0.16)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
-  g.fillStyle = glow; g.fillRect(x - C * 2, y - C * 2, C * 5, C * 5);
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = '#7a5524'; roundRect(g, x + C * 0.04, y + C * 0.02, C * 0.92, C * 0.15, C * 0.05); g.fill();
-  const flick = 0.85 + 0.15 * Math.sin(time / 90 + cx * 3);
-  const body = g.createLinearGradient(x, y, x, y + C);
-  body.addColorStop(0, `rgba(255,236,170,${flick})`); body.addColorStop(1, `rgba(255,160,60,${flick})`);
-  g.fillStyle = body; roundRect(g, x + C * 0.18, y + C * 0.2, C * 0.64, C * 0.62, C * 0.18); g.fill();
-  g.strokeStyle = 'rgba(120,70,20,0.75)'; g.lineWidth = Math.max(1, C * 0.03);
-  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + C * 0.18, y + C * (0.2 + 0.155 * i)); g.lineTo(x + C * 0.82, y + C * (0.2 + 0.155 * i)); g.stroke(); }
-  g.fillStyle = '#4a3216'; g.fillRect(x + C * 0.3, y + C * 0.82, C * 0.4, C * 0.1);
-  g.restore();
-}
-
-function drawPerson(g, cx, cy, h, dir, step, alpha, kind) {
-  const x = cx * C + C / 2, feet = (cy + 1) * C, top = feet - h * C;
-  g.save(); g.globalAlpha = alpha;
-  const coat = kind === 'sentry' ? '#151726' : kind === 'guard' ? '#1f2238' : '#2a2238';
-  const rim = kind === 'sentry' ? 'rgba(160,180,220,0.55)' : 'rgba(255,170,120,0.4)';
-  const sw = Math.sin(step) * C * 0.14;
-  g.strokeStyle = coat; g.lineCap = 'round'; g.lineWidth = C * 0.16;
-  g.beginPath(); g.moveTo(x, feet - C * 0.55); g.lineTo(x + sw, feet - C * 0.04); g.moveTo(x, feet - C * 0.55); g.lineTo(x - sw, feet - C * 0.04); g.stroke();
-  g.fillStyle = coat;
-  g.beginPath();
-  g.moveTo(x - C * 0.26, feet - C * 0.45); g.lineTo(x - C * 0.2, top + C * 0.55); g.quadraticCurveTo(x, top + C * 0.42, x + C * 0.2, top + C * 0.55);
-  g.lineTo(x + C * 0.28, feet - C * 0.45); g.closePath(); g.fill();
-  g.beginPath(); g.arc(x, top + C * 0.38, C * 0.15, 0, 7); g.fill();
-  if (kind === 'sentry' || kind === 'guard') { g.fillRect(x - C * 0.16, top + C * 0.08, C * 0.32, C * 0.2); g.fillStyle = '#b08d3a'; g.fillRect(x - C * 0.05, top + C * 0.12, C * 0.1, C * 0.08); }
-  else { g.fillRect(x - C * 0.12, top + C * 0.02, C * 0.24, C * 0.24); g.fillRect(x - C * 0.22, top + C * 0.24, C * 0.44, C * 0.05); }
-  if (kind === 'sentry') { g.strokeStyle = '#3a3d55'; g.lineWidth = C * 0.05; g.beginPath(); g.moveTo(x + C * 0.32, feet); g.lineTo(x + C * 0.32, top + C * 0.1); g.stroke(); }
-  g.strokeStyle = rim; g.lineWidth = Math.max(1, C * 0.03);
-  g.beginPath(); g.moveTo(x + dir * C * 0.2, top + C * 0.55); g.lineTo(x + dir * C * 0.27, feet - C * 0.45); g.stroke();
-  g.beginPath(); g.arc(x, top + C * 0.38, C * 0.15, dir > 0 ? -1.2 : 1.9, dir > 0 ? 1.2 : 4.3); g.stroke();
-  g.restore();
-}
-
-// Figures the plate has kept. In the moving world: a silver reflection, not solid.
-// On a plate: as solid as stone. h = 1 is the kneeling bootblack, h = 2 a standing man.
-function drawKept(g, cx, cy, h, alpha, time, solid) {
-  const x = cx * C + C / 2, feet = (cy + 1) * C;
-  g.save();
-  if (!solid) {
-    g.globalAlpha = alpha * (0.42 + 0.12 * Math.sin(time / 380 + cx));
-    const glow = g.createRadialGradient(x, feet - h * C * 0.5, 2, x, feet - h * C * 0.5, C * (0.6 + h * 0.4));
-    glow.addColorStop(0, 'rgba(200,215,240,0.35)'); glow.addColorStop(1, 'rgba(200,215,240,0)');
-    g.fillStyle = glow; g.fillRect(x - C * 1.2, feet - h * C - C * 0.6, C * 2.4, h * C + C * 1.2);
-  } else g.globalAlpha = alpha;
-  const body = solid ? '#2b2530' : 'rgba(215,225,245,0.85)', rim = solid ? 'rgba(255,220,170,0.45)' : 'rgba(255,255,255,0.9)';
-  g.fillStyle = body; g.strokeStyle = rim; g.lineWidth = Math.max(1, C * 0.035);
-  if (h === 1) {                       // the bootblack, kneeling at his box, brush raised
-    g.fillRect(x + C * 0.08, feet - C * 0.3, C * 0.4, C * 0.3);                 // shoeshine box
-    g.beginPath(); g.ellipse(x - C * 0.12, feet - C * 0.28, C * 0.28, C * 0.24, 0, 0, 7); g.fill();   // folded legs
-    g.beginPath(); g.moveTo(x - C * 0.3, feet - C * 0.3); g.quadraticCurveTo(x - C * 0.28, feet - C * 0.85, x + C * 0.02, feet - C * 0.72); g.lineTo(x + C * 0.08, feet - C * 0.32); g.closePath(); g.fill();
-    g.beginPath(); g.arc(x - C * 0.02, feet - C * 0.82, C * 0.13, 0, 7); g.fill();
-    g.lineCap = 'round'; g.lineWidth = C * 0.08; g.strokeStyle = body;
-    g.beginPath(); g.moveTo(x - C * 0.02, feet - C * 0.6); g.lineTo(x + C * 0.3, feet - C * 0.45); g.stroke();
-    g.lineWidth = Math.max(1, C * 0.035); g.strokeStyle = rim;
-    g.beginPath(); g.arc(x - C * 0.02, feet - C * 0.82, C * 0.13, -1.2, 1.2); g.stroke();
-  } else {                              // Aubert: frock coat, top hat, hands behind his back, perfectly still
-    const top = feet - h * C;
-    g.fillRect(x - C * 0.14, feet - C * 0.6, C * 0.1, C * 0.58); g.fillRect(x + C * 0.04, feet - C * 0.6, C * 0.1, C * 0.58);
-    g.beginPath(); g.moveTo(x - C * 0.28, feet - C * 0.5); g.lineTo(x - C * 0.22, top + C * 0.58); g.quadraticCurveTo(x, top + C * 0.44, x + C * 0.22, top + C * 0.58); g.lineTo(x + C * 0.28, feet - C * 0.5); g.closePath(); g.fill();
-    g.beginPath(); g.arc(x, top + C * 0.4, C * 0.15, 0, 7); g.fill();
-    g.fillRect(x - C * 0.12, top - C * 0.02, C * 0.24, C * 0.28); g.fillRect(x - C * 0.22, top + C * 0.24, C * 0.44, C * 0.05);
-    g.beginPath(); g.moveTo(x + C * 0.22, top + C * 0.6); g.lineTo(x + C * 0.28, feet - C * 0.5); g.stroke();
-    g.beginPath(); g.arc(x, top + C * 0.4, C * 0.15, -1.2, 1.2); g.stroke();
-  }
-  g.restore();
-}
-
-function drawRain(g, cx, cy, alpha, frozen) {
-  const x = cx * C, y = cy * C;
-  g.save(); g.globalAlpha = alpha;
-  if (frozen) {                       // the same streaks, frozen solid
-    g.fillStyle = 'rgba(170,200,240,0.28)'; roundRect(g, x + C * 0.06, y + C * 0.02, C * 0.88, C * 0.96, C * 0.12); g.fill();
-    g.strokeStyle = 'rgba(225,240,255,0.95)'; g.lineWidth = Math.max(2, C * 0.07); g.lineCap = 'round';
-    for (const [ox, oy, len] of [[0.3, 0.05, 0.5], [0.55, 0.3, 0.55], [0.75, 0.0, 0.4], [0.42, 0.55, 0.38]]) {
-      g.beginPath(); g.moveTo(x + C * ox, y + C * oy); g.lineTo(x + C * (ox - 0.04), y + C * (oy + len)); g.stroke();
+function buildBackground() {
+  const W = L.W * C, H = L.H * C, mk = () => { const c = document.createElement('canvas'); c.width = view.width; c.height = view.height; const g = c.getContext('2d'); g.scale(DPR, DPR); return [c, g]; };
+  // paper: drawn once
+  const [paper, pg] = mk(), R = rng(7 + levelIdx * 31);
+  pg.fillStyle = PAPER; pg.fillRect(0, 0, W, H);
+  const n = document.createElement('canvas'); n.width = 200; n.height = 120; const nq = n.getContext('2d'), nd = nq.createImageData(200, 120);
+  for (let i = 0; i < nd.data.length; i += 4) { const v = 215 + R() * 40; nd.data[i] = v; nd.data[i + 1] = v * 0.97; nd.data[i + 2] = v * 0.9; nd.data[i + 3] = 255; }
+  nq.putImageData(nd, 0, 0); pg.save(); pg.globalCompositeOperation = 'multiply'; pg.globalAlpha = 0.22; pg.drawImage(n, 0, 0, W, H); pg.restore();
+  const edge = pg.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75); edge.addColorStop(0, 'rgba(120,90,50,0)'); edge.addColorStop(1, 'rgba(120,90,50,0.16)');
+  pg.fillStyle = edge; pg.fillRect(0, 0, W, H);
+  // city plan: decided once, drawn NV times with different strokes
+  const city = [], mx = W * (0.72 + R() * 0.18), my = H * 0.17, mr = C * 0.5;
+  for (const [layer, hmin, hmax] of [[0, 0.38, 0.62], [1, 0.5, 0.78]]) {
+    let x = -C * 0.3;
+    while (x < W) {
+      const bw = C * (1.4 + R() * 2.0), bh = H * (hmin + R() * (hmax - hmin) * 0.5), top = H - bh, lean = (R() - 0.5) * 0.05;
+      const wins = []; for (let wy = top + C * 0.32; wy < H - C * 0.5; wy += C * 0.46) for (let wx = x + C * 0.22; wx < x + bw - C * 0.3; wx += C * 0.4) wins.push([wx + (R() - 0.5) * C * 0.06, wy + (R() - 0.5) * C * 0.06, R() < (layer ? 0.1 : 0.05), 0.85 + R() * 0.3]);
+      const chim = []; for (let i = 0; i < (R() * 3 | 0); i++) chim.push(x + C * 0.3 + R() * (bw - C * 0.6));
+      city.push({ layer, x, bw, top, lean, wins, chim, mansard: R() < 0.75 });
+      x += bw + C * 0.04;
     }
-    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x + C * 0.06, y + C * 0.02, C * 0.88, Math.max(2, C * 0.05));
+  }
+  const tiles = [];
+  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) tiles.push([x, y, R() < 0.35]);
+  const variants = [];
+  for (let v = 0; v < NV; v++) {
+    const [c, g] = mk(), k = rng(1000 + v * 7 + levelIdx * 13); g.lineCap = 'round';
+    // the city, in pencil, fading out toward the edges of the page
+    const [cc, cg] = mk(); cg.lineCap = 'round';
+    blot(cg, mx, my, C * 3.2, '#8fa6cf', 0.55);
+    sPoly(cg, k, wob(Array.from({ length: 14 }, (_, i) => [mx + Math.cos(i / 14 * 6.283) * mr, my + Math.sin(i / 14 * 6.283) * mr]), C * 0.02, k), true, 0.5, lineW('pencil'), 1);
+    for (const b of city) {
+      const a = b.layer ? 0.3 : 0.18, w = lineW('pencil'), sk = (x, y) => [x + (H - y) * b.lean, y];
+      const body = [sk(b.x, b.top), sk(b.x + b.bw, b.top), [b.x + b.bw, H + 4], [b.x, H + 4]];
+      sPoly(cg, k, body, false, a, w, 2);
+      if (b.mansard) { const r = [sk(b.x + C * 0.04, b.top), sk(b.x + C * 0.3, b.top - C * 0.5), sk(b.x + b.bw - C * 0.3, b.top - C * 0.5), sk(b.x + b.bw - C * 0.04, b.top)]; sPoly(cg, k, r, false, a, w, 1); hatchIn(cg, k, r.concat([sk(b.x, b.top)]), C * 0.12, a * 0.5, w * 0.8, 1.2); }
+      for (const cx of b.chim) { const base = b.top - (b.mansard ? C * 0.45 : 0); sPoly(cg, k, [sk(cx, base), sk(cx, base - C * 0.3), sk(cx + C * 0.16, base - C * 0.3), sk(cx + C * 0.16, base)], false, a, w, 1); }
+      for (const [wx, wy, lit, s] of b.wins) {
+        const p = sk(wx, wy), ww = C * 0.15 * s, wh = C * 0.22 * s, rect = [[p[0], p[1]], [p[0] + ww, p[1]], [p[0] + ww, p[1] + wh], [p[0], p[1] + wh]];
+        if (lit) { blot(cg, p[0] + ww / 2, p[1] + wh / 2, C * 0.35, '#f2b84a', b.layer ? 0.4 : 0.2); cg.fillStyle = `rgba(236,178,80,${b.layer ? 0.55 : 0.3})`; pathPts(cg, wob(rect, C * 0.02, k)); cg.fill(); }
+        else if (k() < 0.35) hatchIn(cg, k, rect, C * 0.06, a * 0.6, w * 0.8, 0.5);
+        sPoly(cg, k, rect, true, a * 0.8, w * 0.8, 1);
+      }
+    }
+    cg.globalCompositeOperation = 'destination-in';
+    const m = cg.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.7); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0.15)');
+    cg.fillStyle = m; cg.fillRect(0, 0, W, H);
+    cg.globalCompositeOperation = 'destination-out'; cg.fillStyle = '#000';     // the city never shows through solid stone
+    for (const [x, y] of tiles) cg.fillRect(x * C - 1, y * C - 1, C + 2, C + 2);
+    g.drawImage(cc, 0, 0, W, H);
+    // the stone: solid, so inked: outlined where exposed, hatched, a few pencil courses
+    for (const [x, y, tuft] of tiles) drawStone(g, x, y, k, tuft);
+    variants.push(c);
+  }
+  return { paper, variants };
+}
+function stoneAt(x, y) { return x >= 0 && y >= 0 && x < L.W && y < L.H && L.stone[y * L.W + x]; }
+function drawStone(g, x, y, k, tuft) {
+  const px = x * C, py = y * C, wi = lineW('ink');
+  const cell = [[px, py], [px + C, py], [px + C, py + C], [px, py + C]];
+  g.fillStyle = 'rgba(176,150,118,0.38)'; g.fillRect(px - 0.5, py - 0.5, C + 1, C + 1);      // a warm grey wash: this is mass
+  hatchIn(g, k, cell, C * 0.09, 0.5, lineW('pencil'), 0.9);
+  for (let r = 1; r < 3; r++) if (k() < 0.8) sLine(g, k, px + C * 0.05, py + r * C / 3, px + C * 0.95, py + r * C / 3 + (k() - 0.5) * C * 0.04, 0.35, lineW('pencil'));
+  for (let r = 0; r < 3; r++) { const off = ((y * 3 + r) % 2) * 0.33 + 0.2 + k() * 0.1; sLine(g, k, px + C * off, py + r * C / 3 + C * 0.03, px + C * off + (k() - 0.5) * C * 0.04, py + (r + 1) * C / 3 - C * 0.03, 0.3, lineW('pencil')); }
+  if (!stoneAt(x, y - 1)) sLine(g, k, px, py, px + C, py, 0.95, wi * 1.25, '42,33,28');
+  if (!stoneAt(x - 1, y)) sLine(g, k, px, py, px, py + C, 0.85, wi, '42,33,28');
+  if (!stoneAt(x + 1, y)) sLine(g, k, px + C, py, px + C, py + C, 0.85, wi, '42,33,28');
+  if (!stoneAt(x, y + 1) && y + 1 < L.H) sLine(g, k, px, py + C, px + C, py + C, 0.85, wi, '42,33,28');
+  if (tuft && !stoneAt(x, y - 1)) for (let i = 0; i < 3; i++) { const tx = px + C * (0.2 + k() * 0.6); sLine(g, k, tx, py, tx + (k() - 0.5) * C * 0.1, py - C * (0.08 + k() * 0.08), 0.7, lineW('pencil'), '60,80,50'); }
+}
+
+// ---- things in the world ----
+function drawLantern(g, cx, cy, alpha, time, id = 0) {
+  const k = K(11 + id), x = cx * C, y = cy * C, flick = 0.82 + 0.18 * Math.sin(time / 90 + cx * 3);
+  g.save(); g.globalAlpha = alpha;
+  blot(g, x + C / 2, y + C / 2, C * 1.6, '#f2b84a', 0.55 * flick);
+  const bar = [[x + C * 0.04, y + C * 0.04], [x + C * 0.96, y + C * 0.04], [x + C * 0.96, y + C * 0.16], [x + C * 0.04, y + C * 0.16]];
+  inkFill(g, k, bar, INK);
+  const body = [[x + C * 0.2, y + C * 0.2], [x + C * 0.8, y + C * 0.2], [x + C * 0.84, y + C * 0.5], [x + C * 0.78, y + C * 0.82], [x + C * 0.22, y + C * 0.82], [x + C * 0.16, y + C * 0.5]];
+  g.fillStyle = `rgba(246,200,96,${0.85 * flick})`; pathPts(g, wob(body, C * 0.04, k)); g.fill();
+  sPoly(g, k, body, true, 0.9, lineW('ink'), 1, '42,33,28');
+  for (let i = 1; i < 3; i++) sLine(g, k, x + C * 0.2, y + C * (0.2 + 0.2 * i), x + C * 0.8, y + C * (0.2 + 0.2 * i), 0.55, lineW('pencil'), '90,60,20');
+  sLine(g, k, x + C * 0.32, y + C * 0.88, x + C * 0.68, y + C * 0.88, 0.9, lineW('ink') * 1.3, '42,33,28');
+  g.restore();
+}
+// a figure as a polygon in cell units: coat, head, hat; legs drawn as strokes
+function figurePts(x, feet, h, kind) {
+  const u = C, top = feet - h * u;
+  const coat = [[x - u * 0.26, feet - u * 0.42], [x - u * 0.2, top + u * 0.56], [x - u * 0.08, top + u * 0.5], [x + u * 0.08, top + u * 0.5], [x + u * 0.2, top + u * 0.56], [x + u * 0.28, feet - u * 0.42]];
+  const head = Array.from({ length: 9 }, (_, i) => [x + Math.cos(i / 9 * 6.283) * u * 0.14, top + u * 0.38 + Math.sin(i / 9 * 6.283) * u * 0.15]);
+  const hat = kind === 'sentry' || kind === 'guard'
+    ? [[x - u * 0.16, top + u * 0.3], [x - u * 0.15, top + u * 0.08], [x + u * 0.15, top + u * 0.08], [x + u * 0.16, top + u * 0.3]]
+    : [[x - u * 0.23, top + u * 0.29], [x - u * 0.12, top + u * 0.27], [x - u * 0.12, top + u * 0.02], [x + u * 0.12, top + u * 0.02], [x + u * 0.12, top + u * 0.27], [x + u * 0.23, top + u * 0.29], [x + u * 0.23, top + u * 0.32], [x - u * 0.23, top + u * 0.32]];
+  return { coat, head, hat };
+}
+function drawPerson(g, cx, cy, h, dir, step, alpha, kind, pencil, id = 0) {
+  const k = K(31 + id), x = cx * C + C / 2, feet = (cy + 1) * C, sw = Math.sin(step) * C * 0.14;
+  const { coat, head, hat } = figurePts(x, feet, h, kind);
+  g.save(); g.globalAlpha = alpha; g.lineCap = 'round';
+  if (pencil) {
+    for (const p of [coat, head, hat]) sPoly(g, k, p, true, 0.6, lineW('pencil'), 2);
+    sLine(g, k, x - C * 0.08, feet - C * 0.42, x - C * 0.08 + sw, feet, 0.6, lineW('pencil')); sLine(g, k, x + C * 0.08, feet - C * 0.42, x + C * 0.08 - sw, feet, 0.6, lineW('pencil'));
   } else {
-    g.strokeStyle = 'rgba(190,215,255,0.75)'; g.lineWidth = Math.max(1.2, C * 0.035); g.lineCap = 'round';
-    for (const [ox, oy, len] of [[0.3, 0.05, 0.5], [0.55, 0.3, 0.55], [0.75, 0.0, 0.4], [0.42, 0.55, 0.38]]) {
-      g.beginPath(); g.moveTo(x + C * ox, y + C * oy); g.lineTo(x + C * (ox - 0.04), y + C * (oy + len)); g.stroke();
+    sLine(g, k, x - C * 0.06, feet - C * 0.45, x - C * 0.06 + sw, feet - C * 0.02, 1, C * 0.12, '36,28,24'); sLine(g, k, x + C * 0.06, feet - C * 0.45, x + C * 0.06 - sw, feet - C * 0.02, 1, C * 0.12, '36,28,24');
+    for (const p of [coat, head, hat]) inkFill(g, k, p, '#241c18', C * 0.035);
+    sPoly(g, k, coat, true, 0.5, lineW('pencil'), 1);       // a pencil ghost of the construction lines
+    sLine(g, k, x + dir * C * 0.18, top0(feet, h) + C * 0.6, x + dir * C * 0.24, feet - C * 0.5, 0.45, lineW('pencil'), '120,100,80');   // a lighter edge
+  }
+  if (kind === 'sentry') sLine(g, k, x + C * 0.34, feet, x + C * 0.32, feet - h * C + C * 0.05, pencil ? 0.6 : 0.95, pencil ? lineW('pencil') : lineW('ink'), '42,33,28');
+  g.restore();
+}
+const top0 = (feet, h) => feet - h * C;
+
+// Figures the plate has kept. In the moving world: pencil only (you walk through them). On a plate: inked.
+function drawKept(g, cx, cy, h, alpha, time, solid, id = 0) {
+  if (h > 1) return drawPerson(g, cx, cy, h, 1, 0, alpha, 'kept', !solid, 50 + id);
+  const k = K(61 + id), x = cx * C + C / 2, feet = (cy + 1) * C;
+  const box = [[x + C * 0.08, feet - C * 0.3], [x + C * 0.48, feet - C * 0.3], [x + C * 0.48, feet], [x + C * 0.08, feet]];
+  const body = [[x - C * 0.38, feet], [x - C * 0.36, feet - C * 0.4], [x - C * 0.26, feet - C * 0.66], [x - C * 0.02, feet - C * 0.72], [x + C * 0.1, feet - C * 0.5], [x + C * 0.06, feet - C * 0.3], [x + C * 0.08, feet]];
+  const head = Array.from({ length: 8 }, (_, i) => [x - C * 0.04 + Math.cos(i / 8 * 6.283) * C * 0.13, feet - C * 0.82 + Math.sin(i / 8 * 6.283) * C * 0.13]);
+  g.save(); g.globalAlpha = alpha;
+  if (solid) { for (const p of [box, body, head]) inkFill(g, k, p, '#241c18'); sLine(g, k, x, feet - C * 0.58, x + C * 0.32, feet - C * 0.44, 1, C * 0.08, '36,28,24'); }
+  else { for (const p of [box, body, head]) sPoly(g, k, p, true, 0.55, lineW('pencil'), 2); sLine(g, k, x, feet - C * 0.58, x + C * 0.32, feet - C * 0.44, 0.55, lineW('pencil')); }
+  g.restore();
+}
+// Rain: pencil streaks in the moving world (not solid); on a plate the frozen drops are inked, with a blue wash.
+function drawRain(g, cx, cy, alpha, frozen, id = 0) {
+  const k = K(71 + id), x = cx * C, y = cy * C;
+  g.save(); g.globalAlpha = alpha;
+  const streaks = [[0.3, 0.05, 0.5], [0.55, 0.3, 0.55], [0.75, 0.0, 0.4], [0.42, 0.55, 0.38]];
+  if (frozen) {
+    blot(g, x + C / 2, y + C / 2, C * 0.7, '#7f9fd0', 0.8);
+    const block = [[x + C * 0.06, y + C * 0.02], [x + C * 0.94, y + C * 0.02], [x + C * 0.94, y + C * 0.98], [x + C * 0.06, y + C * 0.98]];
+    sPoly(g, k, block, true, 0.85, lineW('ink'), 1, '42,40,60');
+    for (const [ox, oy, len] of streaks) sLine(g, k, x + C * ox, y + C * oy, x + C * (ox - 0.04), y + C * (oy + len), 0.9, lineW('ink'), '42,40,60');
+  } else {
+    for (const [ox, oy, len] of streaks) sLine(g, k, x + C * ox, y + C * oy, x + C * (ox - 0.05), y + C * (oy + len), 0.55, lineW('pencil'), '70,90,130');
+  }
+  g.restore();
+}
+function drawPlayer(g, x, y, dir, step, inPhoto) {
+  const k = K(3), cx = x * C + C / 2, feet = (y + 1) * C, sw = Math.sin(step) * C * 0.13;
+  g.save(); g.lineCap = 'round';
+  if (inPhoto) blot(g, cx, feet - C * 0.5, C * 0.75, '#e0503c', 0.35);   // he stays in colour inside the print
+  sLine(g, k, cx - C * 0.05, feet - C * 0.32, cx - C * 0.05 + sw, feet - C * 0.02, 1, C * 0.1, '40,30,26'); sLine(g, k, cx + C * 0.05, feet - C * 0.32, cx + C * 0.05 - sw, feet - C * 0.02, 1, C * 0.1, '40,30,26');
+  const coat = [[cx - C * 0.2, feet - C * 0.28], [cx - C * 0.15, feet - C * 0.68], [cx + C * 0.15, feet - C * 0.68], [cx + C * 0.21, feet - C * 0.28]];
+  inkFill(g, k, coat, '#6a4030'); sPoly(g, k, coat, true, 0.7, lineW('pencil'), 1);
+  const scarf = [[cx - C * 0.16, feet - C * 0.72], [cx + C * 0.16, feet - C * 0.72], [cx + C * 0.16, feet - C * 0.64], [cx - dir * C * 0.06, feet - C * 0.64], [cx - dir * C * 0.1, feet - C * 0.44], [cx - dir * C * 0.18, feet - C * 0.46]];
+  g.fillStyle = 'rgba(210,58,44,0.92)'; pathPts(g, wob(scarf, C * 0.03, k)); g.fill();
+  const face = Array.from({ length: 9 }, (_, i) => [cx + Math.cos(i / 9 * 6.283) * C * 0.12, feet - C * 0.81 + Math.sin(i / 9 * 6.283) * C * 0.12]);
+  g.fillStyle = 'rgba(240,205,170,0.9)'; pathPts(g, wob(face, C * 0.02, k)); g.fill(); sPoly(g, k, face, true, 0.8, lineW('pencil'), 1);
+  const cap = [[cx - C * 0.16, feet - C * 0.88], [cx + C * 0.18 * dir + C * 0.02, feet - C * 0.88], [cx + C * 0.1, feet - C * 0.98], [cx - C * 0.1, feet - C * 0.98]];
+  inkFill(g, k, cap, '#2e2420');
+  const camX = dir > 0 ? cx + C * 0.04 : cx - C * 0.26, cam = [[camX, feet - C * 0.56], [camX + C * 0.22, feet - C * 0.56], [camX + C * 0.22, feet - C * 0.4], [camX, feet - C * 0.4]];
+  inkFill(g, k, cam, '#1e1814');
+  g.fillStyle = 'rgba(214,165,72,0.95)'; g.beginPath(); g.arc(cx + dir * C * 0.27, feet - C * 0.48, C * 0.05, 0, 7); g.fill();
+  g.restore();
+}
+function drawDoor(g, time) {
+  if (!L.goal) return;
+  const k = K(5), [gx, gy] = L.goal, x = gx * C, y = gy * C;
+  blot(g, x + C / 2, y + C * 0.6, C * 1.3, '#f2a948', 0.5 + 0.05 * Math.sin(time / 400));
+  const arch = [[x + C * 0.14, y + C]].concat(Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i / 8 * Math.PI; return [x + C / 2 + Math.cos(a) * C * 0.36, y + C * 0.3 + Math.sin(a) * C * 0.36]; }), [[x + C * 0.86, y + C]]);
+  g.fillStyle = 'rgba(246,176,80,0.85)'; pathPts(g, wob(arch, C * 0.03, k)); g.fill();
+  sPoly(g, k, arch, false, 0.95, lineW('ink'), 2, '42,33,28');
+  sLine(g, k, x + C * 0.5, y + C * 0.15, x + C * 0.5, y + C, 0.4, lineW('pencil'), '120,70,30');
+}
+function drawPaths(g) {
+  const k = K(9);
+  for (const o of L.objects) {
+    if (o.kind === 'rain' || o.kind === 'kept') continue;
+    const pts = o.path.filter(p => p[1] >= 0 && !p[2]).map(([x, y]) => [x * C + C / 2, y * C + C / 2]);
+    for (let i = 0; i + 1 < pts.length; i++) {        // a dotted pencil hint of where things go
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; if (x0 === x1 && y0 === y1) continue;
+      for (let t = 0.2; t < 1; t += 0.33) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; sLine(g, k, px, py, px + C * 0.05, py + (k() - 0.5) * 2, 0.35, lineW('pencil'), o.type === 'light' ? '150,100,30' : '60,60,80'); }
     }
   }
-  g.restore();
-}
-
-function drawPlayer(g, x, y, dir, step, inPhoto) {
-  const cx = x * C + C / 2, feet = (y + 1) * C;
-  g.save();
-  if (inPhoto) { g.shadowColor = 'rgba(255,90,70,0.9)'; g.shadowBlur = C * 0.3; }
-  const sw = Math.sin(step) * C * 0.13;
-  g.strokeStyle = '#2c1f1a'; g.lineWidth = C * 0.13; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(cx, feet - C * 0.32); g.lineTo(cx + sw, feet - C * 0.03); g.moveTo(cx, feet - C * 0.32); g.lineTo(cx - sw, feet - C * 0.03); g.stroke();
-  g.fillStyle = '#8a5236';
-  g.beginPath(); g.moveTo(cx - C * 0.2, feet - C * 0.28); g.lineTo(cx - C * 0.15, feet - C * 0.68); g.lineTo(cx + C * 0.15, feet - C * 0.68); g.lineTo(cx + C * 0.21, feet - C * 0.28); g.closePath(); g.fill();
-  g.fillStyle = '#e04a3a'; g.fillRect(cx - C * 0.15, feet - C * 0.71, C * 0.3, C * 0.07);
-  g.fillRect(cx - dir * C * 0.12 - C * 0.03, feet - C * 0.68, C * 0.06, C * 0.22);
-  g.fillStyle = '#f0c9a0'; g.beginPath(); g.arc(cx, feet - C * 0.8, C * 0.12, 0, 7); g.fill();
-  g.fillStyle = '#3d2c22'; g.beginPath(); g.ellipse(cx + dir * C * 0.03, feet - C * 0.89, C * 0.15, C * 0.055, 0, 0, 7); g.fill();
-  g.fillRect(cx - C * 0.11, feet - C * 0.96, C * 0.22, C * 0.07);
-  g.shadowBlur = 0;
-  const camX = dir > 0 ? cx + C * 0.04 : cx - C * 0.26;
-  g.fillStyle = '#1a1512'; g.fillRect(camX, feet - C * 0.56, C * 0.22, C * 0.16);
-  g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(cx + dir * C * 0.27, feet - C * 0.48, C * 0.05, 0, 7); g.fill();
-  g.restore();
-}
-
-function drawDoor(g, time, sep) {
-  if (!L.goal) return;
-  const [gx, gy] = L.goal, x = gx * C, y = gy * C;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  const spill = g.createRadialGradient(x + C / 2, y + C * 0.7, 2, x + C / 2, y + C * 0.7, C * 1.5);
-  spill.addColorStop(0, `rgba(255,200,110,${0.35 + 0.05 * Math.sin(time / 400)})`); spill.addColorStop(1, 'rgba(255,200,110,0)');
-  g.fillStyle = spill; g.fillRect(x - C, y - C, C * 3, C * 2.2);
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = '#3b2b22'; roundRect(g, x + C * 0.12, y - C * 0.05, C * 0.76, C * 1.05, [C * 0.38, C * 0.38, 0, 0]); g.fill();
-  const inner = g.createLinearGradient(0, y, 0, y + C);
-  inner.addColorStop(0, '#ffe3a3'); inner.addColorStop(1, '#ff9f45');
-  g.fillStyle = inner; roundRect(g, x + C * 0.22, y + C * 0.06, C * 0.56, C * 0.94, [C * 0.28, C * 0.28, 0, 0]); g.fill();
-  g.restore();
-}
-
-function drawPaths(g) {
-  g.save(); g.setLineDash([2, C * 0.18]); g.lineCap = 'round'; g.lineWidth = Math.max(1.5, C * 0.04);
-  for (const o of L.objects) {
-    if (o.kind === 'rain') continue;
-    g.strokeStyle = o.type === 'light' ? 'rgba(255,200,110,0.3)' : 'rgba(180,190,230,0.25)';
-    g.beginPath(); let started = false;
-    for (const [x, y, back] of o.path) { if (y < 0 || back) continue; const px = x * C + C / 2, py = y * C + C / 2; started ? g.lineTo(px, py) : g.moveTo(px, py); started = true; }
-    g.stroke();
-  }
-  g.restore();
 }
 
 // Every moving thing at a fractional moment between frames fA and fB.
 function drawObjects(g, fA, fB, t, alpha, time) {
-  for (const o of L.objects) {
+  L.objects.forEach((o, id) => {
     const a = LX.pos(o, fA), b = LX.pos(o, fB);
     if (a[2] || b[2]) {                       // stepping back into (or out of) the sentry box
-      const k = a[2] && b[2] ? 1 : a[2] ? 1 - ease(t) : ease(t);   // 1 = fully inside the box
-      drawObj(g, o, a[0], a[1], 1, alpha * (1 - 0.55 * k), time, 0, k);
-      continue;
+      const kk = a[2] && b[2] ? 1 : a[2] ? 1 - ease(t) : ease(t);   // 1 = fully inside the box
+      drawObj(g, o, a[0], a[1], 1, alpha * (1 - 0.55 * kk), time, 0, kk, id);
+      return;
     }
     const x = lerp(a[0], b[0], ease(t)), y = lerp(a[1], b[1], ease(t));
     const dir = Math.sign(b[0] - a[0]) || 1;
     const moving = a[0] !== b[0] || a[1] !== b[1];
-    drawObj(g, o, x, y, dir, alpha, time, moving ? t * Math.PI * 2 : 0);
-  }
+    drawObj(g, o, x, y, dir, alpha, time, moving ? t * Math.PI * 2 : 0, 0, id);
+  });
 }
-function drawObj(g, o, x, y, dir, alpha, time, step, back) {
-  if (o.type === 'light') drawLantern(g, x, y, alpha, time);
-  else if (o.kind === 'rain') drawRain(g, x, y, alpha, false);
-  else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, alpha, time, false);
-  else if (back) {                            // shrink a little and sit behind the walkway
+function drawObj(g, o, x, y, dir, alpha, time, step, back, id) {
+  if (o.type === 'light') drawLantern(g, x, y, alpha, time, id);
+  else if (o.kind === 'rain') drawRain(g, x, y, alpha, false, id);
+  else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, alpha, time, false, id);
+  else if (back) {                            // shrink a little and sit behind the walkway, faded to pencil
     const s = 1 - 0.18 * back, ox = (x + 0.5) * C, oy = (y + 1) * C - C * 0.12 * back;
-    g.save(); g.translate(ox, oy); g.scale(s, s); g.translate(-ox, -oy + 0);
-    g.filter = back > 0.5 ? 'brightness(0.6)' : 'none';
-    drawPerson(g, x, y - 0.12 * back, o.shape.length, dir, step, alpha, o.kind); g.restore();
+    g.save(); g.translate(ox, oy); g.scale(s, s); g.translate(-ox, -oy);
+    drawPerson(g, x, y - 0.12 * back, o.shape.length, dir, step, alpha, o.kind, back > 0.5, id); g.restore();
   }
-  else drawPerson(g, x, y, o.shape.length, dir, step, alpha, o.kind);
+  else drawPerson(g, x, y, o.shape.length, dir, step, alpha, o.kind, false, id);
 }
-
-// Sentry boxes: drawn behind the walkway wherever a path steps 'back'.
-function drawBoxes(g, sepia) {
+// Sentry boxes: pencil, behind the walkway, wherever a path steps 'back'.
+function drawBoxes(g) {
+  const k = K(13);
   for (const o of L.objects) {
     const spot = o.path.find(p => p[2]); if (!spot) continue;
     const [x, y] = spot, h = o.shape.length, px = x * C, top = (y + 1 - h) * C - C * 0.35, bot = (y + 1) * C;
-    g.save();
-    g.fillStyle = '#3a2a24'; g.fillRect(px + C * 0.02, top + C * 0.2, C * 0.96, bot - top - C * 0.2);
-    g.fillStyle = '#1a1210'; g.fillRect(px + C * 0.14, top + C * 0.42, C * 0.72, bot - top - C * 0.42);
-    g.fillStyle = '#5a3e30'; g.beginPath(); g.moveTo(px - C * 0.1, top + C * 0.25); g.lineTo(px + C * 0.5, top - C * 0.12); g.lineTo(px + C * 1.1, top + C * 0.25); g.closePath(); g.fill();
-    g.strokeStyle = '#7a5a40'; g.lineWidth = Math.max(1, C * 0.03);
-    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(px + C * 0.02, top + C * 0.2 + i * (bot - top) / 4); g.lineTo(px + C * 0.14, top + C * 0.2 + i * (bot - top) / 4); g.moveTo(px + C * 0.86, top + C * 0.2 + i * (bot - top) / 4); g.lineTo(px + C * 0.98, top + C * 0.2 + i * (bot - top) / 4); g.stroke(); }
-    g.restore();
+    const box = [[px + C * 0.02, top + C * 0.2], [px + C * 0.98, top + C * 0.2], [px + C * 0.98, bot], [px + C * 0.02, bot]];
+    const inner = [[px + C * 0.16, top + C * 0.42], [px + C * 0.84, top + C * 0.42], [px + C * 0.84, bot], [px + C * 0.16, bot]];
+    const roof = [[px - C * 0.1, top + C * 0.25], [px + C * 0.5, top - C * 0.12], [px + C * 1.1, top + C * 0.25]];
+    sPoly(g, k, box, true, 0.6, lineW('pencil'), 2); sPoly(g, k, roof, false, 0.65, lineW('pencil'), 2);
+    hatchIn(g, k, inner, C * 0.07, 0.4, lineW('pencil'), 0.3);
   }
 }
-
-// The developed photograph: ribbons of light, ghosts, frozen rain, people who stayed still.
+// The developed photograph: bands of light, ghosts, frozen rain, people who stayed still.
 function drawPhoto(g, plate, time) {
   const dev = LX.develop(L, plate), fr = dev.fr, n = fr.length;
-  for (const o of L.objects) if (o.type === 'light') {
+  L.objects.forEach((o, id) => { if (o.type !== 'light') return;
     const cells = new Map(); fr.forEach(f => { const [x, y] = LX.pos(o, f); cells.set(x + ',' + y, [x, y]); });
-    for (const [x, y] of cells.values()) drawTrailCell(g, x, y, time);
-    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,240,190,0.9)'; g.lineWidth = C * 0.06; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath();
-    for (const [t0, E] of plate) for (let i = 0; i < E; i++) {   // one ribbon per exposure, only between consecutive frames
-      const [x, y] = LX.pos(o, t0 + i), px = x * C + C / 2, py = y * C + C / 2;
-      i ? g.lineTo(px, py) : g.moveTo(px, py);
+    for (const [x, y] of cells.values()) drawTrailCell(g, x, y, time, id);
+    const k = K(81 + id);
+    for (const [t0, E] of plate) for (let i = 1; i < E; i++) {   // the lantern's path, scribbled between consecutive frames
+      const [x0, y0] = LX.pos(o, t0 + i - 1), [x1, y1] = LX.pos(o, t0 + i);
+      sLine(g, k, x0 * C + C / 2, y0 * C + C / 2, x1 * C + C / 2, y1 * C + C / 2, 0.8, lineW('ink'), '140,90,20');
     }
-    g.stroke(); g.restore();
-  }
-  for (const o of L.objects) if (o.type === 'dark') {
+  });
+  L.objects.forEach((o, id) => { if (o.type !== 'dark') return;
     const seen = new Map();
-    for (const f of fr) { const [x, y, back] = LX.pos(o, f); if (back) continue; const k = x + ',' + y; seen.set(k, (seen.get(k) || 0) + 1); }
-    for (const [k, cnt] of seen) {
-      const [x, y] = k.split(',').map(Number);
+    for (const f of fr) { const [x, y, back] = LX.pos(o, f); if (back) continue; const kk = x + ',' + y; seen.set(kk, (seen.get(kk) || 0) + 1); }
+    for (const [kk, cnt] of seen) {
+      const [x, y] = kk.split(',').map(Number);
       const solid = y >= 0 && y < L.H && dev.solid[y * L.W + x] === 3;
-      if (o.kind === 'rain') drawRain(g, x, y, solid ? 1 : 0.1 + 0.3 * cnt / n, solid);
-      else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, solid ? 1 : 0.3, time, solid);
-      else if (solid) drawPerson(g, x, y, o.shape.length, 1, 0, 1, o.kind);
-      else { g.save(); g.filter = 'blur(1.5px)'; drawPerson(g, x, y, o.shape.length, 1, 0, 0.06 + 0.3 * cnt / n, o.kind); g.restore(); }
+      if (o.kind === 'rain') drawRain(g, x, y, solid ? 1 : 0.15 + 0.35 * cnt / n, solid, id * 31 + x);
+      else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, 1, time, solid, id);
+      else if (solid) drawPerson(g, x, y, o.shape.length, 1, 0, 1, o.kind, false, id * 31 + x);
+      else drawPerson(g, x, y, o.shape.length, 1, 0, 0.25 + 0.4 * cnt / n, o.kind, true, id * 31 + x);   // a ghost: pencil only
     }
-  }
+  });
 }
-function drawTrailCell(g, x, y, time) {
-  const px = x * C, py = y * C;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  const glow = g.createRadialGradient(px + C / 2, py + C / 2, 2, px + C / 2, py + C / 2, C * 1.3);
-  glow.addColorStop(0, 'rgba(255,200,110,0.42)'); glow.addColorStop(1, 'rgba(255,160,60,0)');
-  g.fillStyle = glow; g.fillRect(px - C, py - C, C * 3, C * 3);
-  g.globalCompositeOperation = 'source-over';
-  const body = g.createLinearGradient(px, py, px, py + C);
-  body.addColorStop(0, 'rgba(255,248,220,0.96)'); body.addColorStop(1, 'rgba(255,190,90,0.88)');
-  g.fillStyle = body; g.fillRect(px - 0.5, py + C * 0.12, C + 1, C * 0.76);
-  g.fillStyle = `rgba(255,255,255,${0.25 + 0.1 * Math.sin(time / 220 + x)})`; g.fillRect(px - 0.5, py + C * 0.12, C + 1, C * 0.1);
-  g.restore();
+function drawTrailCell(g, x, y, time, id = 0) {
+  const k = K(91 + id + x * 7 + y * 13), px = x * C, py = y * C;
+  blot(g, px + C / 2, py + C / 2, C * 1.1, '#f2b84a', 0.5);
+  const band = [[px - C * 0.02, py + C * 0.14], [px + C * 1.02, py + C * 0.14], [px + C * 1.02, py + C * 0.86], [px - C * 0.02, py + C * 0.86]];
+  g.fillStyle = 'rgba(226,170,70,0.95)'; pathPts(g, wob(band, C * 0.04, k)); g.fill();
+  hatchIn(g, k, band, C * 0.12, 0.45, lineW('pencil'), -0.5);
+  sLine(g, k, px, py + C * 0.14, px + C, py + C * 0.14, 0.9, lineW('ink'), '42,33,28');
+  sLine(g, k, px, py + C * 0.86, px + C, py + C * 0.86, 0.6, lineW('pencil'), '120,80,20');
 }
 
-function drawScene(g, time, plate) {
+let photoCanvas = null;
+function drawRaw(g, time, plate) {
   const W = L.W * C, H = L.H * C;
-  g.save();
-  if (plate) g.filter = 'sepia(0.9) saturate(0.55) brightness(0.9) contrast(1.08)';
-  g.drawImage(bgCache, 0, 0, W, H);
-  g.restore();
+  g.drawImage(bgCache.paper, 0, 0, W, H);
+  g.drawImage(bgCache.variants[boilStep % NV], 0, 0, W, H);
   drawBoxes(g);
   if (!plate) drawPaths(g);
   drawDoor(g, time);
   if (plate) drawPhoto(g, plate, time); else drawObjects(g, prevF, S.f, phi, 1, time);
-  if (plate) {
-    g.save(); g.globalCompositeOperation = 'overlay';
-    const ox = (time * 0.37) % 256, oy = (time * 0.61) % 256;
-    for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grain, x, y);
-    g.restore();
-    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-    vg.addColorStop(0, 'rgba(40,25,10,0)'); vg.addColorStop(1, 'rgba(40,25,10,0.55)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
-  }
+}
+function drawScene(g, time, plate) {
+  const W = L.W * C, H = L.H * C;
+  if (!plate) return drawRaw(g, time, null);
+  // inside a photograph: the same drawing, developed into a toned silver print pasted on the page
+  if (!photoCanvas || photoCanvas.width !== view.width || photoCanvas.height !== view.height) { photoCanvas = document.createElement('canvas'); photoCanvas.width = view.width; photoCanvas.height = view.height; }
+  const pg = photoCanvas.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); drawRaw(pg, time, plate);
+  g.save(); g.filter = 'sepia(0.85) saturate(0.75) contrast(1.15) brightness(0.9)'; g.drawImage(photoCanvas, 0, 0, W, H); g.restore();
+  g.save(); g.globalCompositeOperation = 'overlay';
+  const ox = (time * 0.37) % 256, oy = (time * 0.61) % 256;
+  for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grain, x, y);
+  g.restore();
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(60,35,10,0)'); vg.addColorStop(1, 'rgba(60,35,10,0.45)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
 
 function render(time) {
   const g = ctx;
+  boilStep = Math.floor(time / BOIL_MS);
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const W = L.W * C, H = L.H * C;
   const inPhoto = S.mode === 'photo';
   drawScene(g, time, inPhoto ? S.plate : null);
-  let blocked = false;
   if (previewing()) {
     const pg = pvCanvas.getContext('2d');
     pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.clearRect(0, 0, W, H);
     drawScene(pg, time, sel);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.86; g.drawImage(pvCanvas, 0, 0); g.restore();
-    const dev = LX.develop(L, sel); blocked = true;
-    g.save(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = blocked ? '#ff7a6b' : '#efe4cc'; g.strokeRect(6, 6, W - 12, H - 12); g.restore();
-    g.font = `600 ${Math.max(13, C * 0.24)}px Inter, sans-serif`; g.fillStyle = blocked ? '#ffb3a8' : '#fff4dc';
-    g.fillText('preview · ' + ($('msg').textContent || 'these frames won\'t do'), C * 0.35, C * 0.5);
+    const k = K(2); sPoly(g, k, [[8, 8], [W - 8, 8], [W - 8, H - 8], [8, H - 8]], true, 0.9, lineW('ink'), 1, '180,50,40');
+    g.font = `700 ${Math.max(16, C * 0.32)}px Caveat, cursive`; g.fillStyle = '#a8352a';
+    g.fillText('not this one: ' + ($('msg').textContent || 'these frames won\'t do'), C * 0.35, C * 0.55);
   }
   drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, inPhoto || previewing());
-  if (inPhoto && !previewing()) {
-    const bw = Math.max(5, C * 0.14);
-    g.strokeStyle = '#efe4cc'; g.lineWidth = bw; g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
+  if (inPhoto && !previewing()) {           // the print's paper border and two strips of tape
+    const bw = Math.max(6, C * 0.16), k = K(4);
+    g.strokeStyle = '#ece0c4'; g.lineWidth = bw; g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
+    sPoly(g, k, [[bw, bw], [W - bw, bw], [W - bw, H - bw], [bw, H - bw]], true, 0.5, lineW('pencil'), 1, '90,70,50');
+    g.fillStyle = 'rgba(236,226,196,0.78)';
+    for (const [tx, ty, a] of [[C * 0.5, C * 0.15, -0.6], [W - C * 0.5, H - C * 0.15, -0.6]]) { g.save(); g.translate(tx, ty); g.rotate(a); g.fillRect(-C * 0.7, -C * 0.18, C * 1.4, C * 0.36); g.restore(); }
   }
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
-  if (S.dead) { g.fillStyle = 'rgba(120,20,20,0.3)'; g.fillRect(0, 0, W, H); }
+  if (S.dead) { const k = K(6); g.fillStyle = 'rgba(160,40,30,0.12)'; g.fillRect(0, 0, W, H); sLine(g, k, W * 0.1, H * 0.15, W * 0.9, H * 0.85, 0.5, lineW('ink') * 2, '160,40,30'); }
 }
 
 // ---------------- HUD ----------------

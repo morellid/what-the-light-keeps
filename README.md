@@ -66,3 +66,10 @@ Next steps if this continues: per-object exposure (a filter that applies only to
 - `levels.js` - level data with the assumption each breaks and the checks it must pass.
 - `index.html` - the game (canvas 2D, procedural art, no framework).
 - `solve.js` - BFS solver and lesson checks (`node solve.js -v` prints solutions; spoilers).
+
+## Art direction (notebook)
+
+The game is drawn as the father's notebook: each level is a page (titled, numbered, flips on level change).
+Everything is hand drawn on canvas with line boil (redrawn with new wobble every ~95 ms, 6 cached background variants).
+Ink = solid, pencil = passable (ghosts, live rain, kept figures before the photo). Watercolour only for light (lanterns, door, trails) and the boy's red scarf.
+Inside a photograph the page becomes a sepia print with tape corners; solid trails are hatched gold bands.
