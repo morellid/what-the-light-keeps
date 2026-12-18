@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Long exposure - art direction concepts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#0e0f16; color:#e9dfc8; font:15px/1.5 Inter, sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font:700 40px "Cormorant Garamond", Georgia, serif; margin:0 0 4px; }
+  .lede { color:#a9a3b8; margin:0 0 28px; }
+  figure { margin:0 0 40px; }
+  canvas { width:100%; height:auto; display:block; border-radius:6px; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  figcaption { margin-top:10px; }
+  figcaption b { font:700 24px "Cormorant Garamond", Georgia, serif; color:#f0c46a; margin-right:8px; }
+</style></head>
+<body><main>
+<h1>Long exposure: art direction</h1>
+<p class="lede">The same night on a Paris quay (gas lamps, Haussmann fa&ccedil;ades, the lantern ferry, the watchman and the boy with the camera), painted five ways. Same shapes, same layout: only the style changes.</p>
+<div id="list"></div>
+</main>
+<script src="scene.js"></script>
+<script src="styles.js"></script>
+<script>
+(async () => {
+  try { await document.fonts.ready; } catch (e) {}
+  const order = (new URLSearchParams(location.search).get('only') || 'pixel,watercolour,etching,poster,shadow').split(',');
+  order.forEach((k, i) => {
+    const st = STYLES[k], f = document.createElement('figure'), c = document.createElement('canvas'), dpr = 2;
+    c.width = W * dpr; c.height = H * dpr; c.id = 'c-' + k;
+    const g = c.getContext('2d'); g.scale(dpr, dpr); st.draw(g);
+    const cap = document.createElement('figcaption'); const b = document.createElement('b'); b.textContent = `${i + 1}. ${st.name}`;
+    cap.appendChild(b); cap.appendChild(document.createTextNode(st.blurb));
+    f.appendChild(c); f.appendChild(cap); document.getElementById('list').appendChild(f);
+  });
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body></html>
