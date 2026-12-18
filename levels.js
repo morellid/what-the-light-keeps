@@ -46,11 +46,34 @@
       checks: [{ label: 'no rewinding (a normal level)', opts: { noRewind: true }, expect: 'solvable' }],
     },
     {
-      id: 'camera',
+      id: 'snapshot',
       name: 'The camera',
+      assumption: 'Empty air is empty.',
+      text: 'Your grandfather\'s camera never stops rolling: the strip under the picture keeps every frame of the street. Choose one frame and step inside it. In a photograph the rain stands still, and what stands still is solid.',
+      hint: 'Click a frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to preview it · <kbd>F</kbd> step inside · <kbd>Space</kbd> step back out · no jumping: walk into a block with room above it to climb',
+      allow: { maxE: 1 },
+      map: [
+        '...........',
+        '...........',
+        '........G..',
+        '.......####',
+        '.......####',
+        '.......####',
+        '.S.....####',
+        '###########',
+      ],
+      objects: [[4, 6], [4, 2], [5, 5], [5, 1], [6, 4], [6, 0]].map(([c, k]) =>
+        ({ type: 'dark', kind: 'rain', path: phase(line([c, 0], [c, 6]), k) })),
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+      ],
+    },
+    {
+      id: 'trail',
+      name: 'Trail',
       assumption: 'A moving thing is in one place.',
-      text: 'Two ferries, and they never meet. Someone left a camera on the bench.',
-      hint: 'Hold <kbd>F</kbd> to open the shutter, let go to step into the photograph · <kbd>Space</kbd> back to the moving world · <kbd>Z</kbd> undo',
+      text: 'Two ferries, and they never meet. The camera can now stack several frames on one plate: a lantern leaves a trail of light everywhere it passed, and light is solid.',
+      hint: 'Drag across the strip (or <kbd>W</kbd> <kbd>S</kbd>) to use several frames · <kbd>F</kbd> step inside · fewer frames beat par',
       map: [
         '............',
         '............',
@@ -72,8 +95,8 @@
       id: 'boulevard',
       name: 'Boulevard du Temple',
       assumption: 'A long exposure only adds.',
-      text: 'Paris, 1838. The street was busy, but Daguerre\'s plate needed minutes: everyone who kept moving vanished from it.',
-      hint: 'Hold <kbd>F</kbd> longer for a longer exposure · <kbd>Q</kbd> <kbd>E</kbd> step time backwards and forwards, <kbd>Space</kbd> lets it run again',
+      text: 'Paris, 1838. The street was busy, but Daguerre\'s plate needed minutes: everyone who kept moving vanished from it. People are dark: they only stay solid where they stood for more than half the frames.',
+      hint: 'More frames erase whoever keeps moving · par is lower than you think',
       map: [
         '##############',
         '##############',
@@ -84,60 +107,14 @@
       objects: [{ type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([4, 3], [9, 3]) }],
       checks: [
         { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
-        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
-      ],
-    },
-    {
-      id: 'rain',
-      name: 'Rain',
-      assumption: 'Empty air is empty.',
-      text: 'The wall is too high to climb, and it is only raining.',
-      hint: 'There is no jump: you climb by walking into a block with room above it · <kbd>Q</kbd> <kbd>E</kbd> step time to the right moment, then tap <kbd>F</kbd>',
-      map: [
-        '...........',
-        '...........',
-        '........G..',
-        '.......####',
-        '.......####',
-        '.......####',
-        '.S.....####',
-        '###########',
-      ],
-      objects: [[4, 6], [4, 2], [5, 5], [5, 1], [6, 4], [6, 0]].map(([c, k]) =>
-        ({ type: 'dark', kind: 'rain', path: phase(line([c, 0], [c, 6]), k) })),
-      checks: [
-        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
-        { label: 'no 1-frame photo', opts: { allow: { minE: 2 } }, expect: 'unsolvable' },
-      ],
-    },
-    {
-      id: 'loiterer',
-      name: 'The loiterer',
-      assumption: 'The longer the exposure, the more people vanish.',
-      text: 'The guard keeps his post. He only steps away for a moment.',
-      hint: 'Long exposures erase what moves, not what stays',
-      map: [
-        '#########.#####',
-        '#########.#####',
-        '#.............#',
-        '#S............G',
-        '###############',
-      ],
-      objects: [
-        { type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([3, 3], [7, 3]) },
-        { type: 'dark', kind: 'guard', shape: PERSON, path: stay([9, 3], 7).concat([[9, 2], [9, 1], [9, 2]]) },
-      ],
-      checks: [
-        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
-        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
       ],
     },
     {
       id: 'double',
       name: 'Double exposure',
       assumption: 'A photograph is one moment.',
-      text: 'Expose too long and the lift lantern walls off the bridge. Your camera can now expose the same plate twice.',
-      hint: 'In a photograph: <kbd>Q</kbd> <kbd>E</kbd> choose another moment, then hold <kbd>F</kbd> to add it to the plate',
+      text: 'Use too many frames and the lift lantern walls off the bridge. The camera can now stack two separate runs of frames on the same plate.',
+      hint: 'Shift-click or <kbd>Tab</kbd> on the strip to start a second run of frames',
       map: CEIL,
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
@@ -153,7 +130,7 @@
       name: 'Ghost',
       assumption: 'Someone standing still cannot be erased.',
       text: 'The sentry hardly ever leaves his post. Once in a while he steps back into his box.',
-      hint: 'A double exposure counts every frame on the plate',
+      hint: 'Every frame on the plate counts, from both runs',
       map: [
         '............',
         '............',
@@ -170,7 +147,6 @@
       allow: { double: true },
       checks: [
         { label: 'no double exposure', opts: { allow: { double: false } }, expect: 'unsolvable' },
-        { label: 'a single photo', opts: { maxPhotos: 1 }, expect: 'unsolvable' },
       ],
     },
   ];

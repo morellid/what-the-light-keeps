@@ -10,7 +10,7 @@ for (const def of defs) {
   const sol = LX.solve(L);
   const out = [`${def.name.padEnd(22)} cycle ${String(L.P).padEnd(3)}`];
   if (!sol) { out.push('UNSOLVABLE'); bad++; }
-  else out.push(`${sol.steps.length} actions, ${sol.photos} photos`);
+  else out.push(`par ${sol.film} frames, ${sol.photos} photos, ${sol.steps.length} actions`);
   for (const c of def.checks || []) {
     const ok = (LX.solve(L, c.opts) ? 'solvable' : 'unsolvable') === c.expect;
     out.push(`| ${c.expect} with ${c.label}: ${ok ? 'ok' : 'FAILED'}`);

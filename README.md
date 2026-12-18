@@ -8,34 +8,33 @@ Open `index.html` in a browser (no build, no server, no dependencies besides two
 
 `node solve.js` solves every level by brute force and runs each level's checks (see below). It exits non-zero if a level is unsolvable or a check fails.
 
-## How it plays (v2)
+## How it plays (v3)
 
 It starts as an ordinary platformer: a night street, time runs on its own, lanterns are moving platforms that carry you, people push you out of their way. Level 1 has no camera.
 
-Then you find a camera, and time and the shutter become your tools:
+From level 2 you carry your grandfather's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
 
-- `Q` / `E` step time backwards and forwards and hold it there (things still carry and push you, and rain is still just rain). `Space` lets time run again. There is no separate pause: a photo is the only thing that freezes the world.
-- **Hold `F`** to open the shutter. Time runs while it is open. When you let go, the photograph **replaces the world**: time stops and you walk inside the picture (sepia, film grain; you stay in colour).
-- **Light** things (lanterns) burn onto the plate: solid wherever they passed while the shutter was open. A long exposure turns a ferry into a bridge, or a lift into a wall.
-- **Dark** things (people, rain) register only where they stayed **more than half** of the exposure. A long exposure erases whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain isn't solid in the moving world at all: only a fast shutter freezes it into stepping stones.
-- `Space` in a photograph steps you back into the moving world, at the moment the photo ended.
-- From level 6 the camera can **double-expose**: inside a photo, pick another moment with `Q` / `E` and hold `F` again to add it to the same plate.
+- Click a frame (or `Q` / `E`) to look through the viewfinder: the world holds still and you see a preview of the photograph.
+- Drag across frames (or `W` / `S`) to stack several frames on one plate (level 3 on). Shift-click or `Tab` adds a second, separate run (level 5 on).
+- `F` steps inside the photograph: time stops and the picture is the world (sepia, film grain; you stay in colour). `Space` steps back out into the moving world, at the moment you left it. `Esc` looks away.
+- **Light** things (lanterns) are solid everywhere they were in any chosen frame: several frames turn a ferry into a bridge, or a lift into a wall.
+- **Dark** things (people, rain) are solid only where they were in **more than half** of the chosen frames: several frames erase whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain is not solid in the moving world at all; one frame freezes it.
+- **Score:** frames of film used. Par is the solver's minimum and is revealed after you finish. On Boulevard du Temple par is 1 frame, lower than the obvious long exposure: you can photograph the walker at a moment he was already behind you.
 
-`Z` undo, `R` restart, `N` / `P` levels. Falling or getting crushed rewinds you automatically.
+`Z` undo, `R` restart, `N` / `P` levels. Falling or getting crushed rewinds you automatically. Outside a photograph everything moves continuously and physically (the sentry steps into a sentry box rather than vanishing): all the strangeness comes from the camera.
 
-## Levels and the assumption each breaks
+## Levels, one new idea each
 
-| # | Level | Assumption broken | Solver check |
-|---|---|---|---|
-| 1 | Evening | (none: it's a normal platformer) | solvable without the camera and without rewinding |
-| 2 | The camera | A moving thing is in one place | unsolvable without the camera, or with 1-frame photos only |
-| 3 | Boulevard du Temple | A long exposure only adds | unsolvable without the camera, or with 1-frame photos only |
-| 4 | Rain | Empty air is empty | unsolvable without the camera, or without a 1-frame photo |
-| 5 | The loiterer | The longer the exposure, the more people vanish | unsolvable without the camera, or with 1-frame photos only |
-| 6 | Double exposure | A photograph is one moment | unsolvable without the double exposure |
-| 7 | Ghost | Someone standing still can't be erased (the sentry steps back into his box one frame in six; in a double exposure he is only half on the walkway) | unsolvable without the double exposure, or with one photo |
+| # | Level | New idea | Assumption broken | Par |
+|---|---|---|---|---|
+| 1 | Evening | walking, riding lanterns | (none: it's a normal platformer) | - |
+| 2 | The camera | one frame, step in and out | Empty air is empty (frozen rain is a staircase) | 1 |
+| 3 | Trail | several frames on one plate | A moving thing is in one place | 3 |
+| 4 | Boulevard du Temple | more frames erase people | A long exposure only adds | 1 |
+| 5 | Double exposure | two separate runs | A photograph is one moment | 2 |
+| 6 | Ghost | half-present means absent | Someone standing still can't be erased | 2 |
 
-v2 change that matters for the design: because time is continuous and people physically push you, the "1-frame snapshot dodge" from v1 (put a walker behind you by choosing an instant) no longer works, so the stuck-shutter patch is gone. The v1 "Footing" level was dropped: with lanterns that carry you it became an ordinary ride.
+The solver checks each lesson: levels 2-6 are unsolvable without the camera, Trail is unsolvable with single frames, levels 5-6 are unsolvable without the second run.
 
 ## Depth test - honest verdict
 

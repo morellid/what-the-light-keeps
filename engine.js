@@ -4,16 +4,16 @@
 // cyclic paths, one cell per frame, and the clock runs by default: at first it
 // plays like an ordinary platformer (lanterns carry you, people push you).
 //
-// Then you get a camera. Holding the shutter exposes a run of frames; when you
-// let go, the photograph REPLACES the world and you walk inside it, time stopped.
-//   - light things (lanterns) burn onto the plate: solid wherever they were in
-//     ANY exposed frame. Long exposure = trails = bridges (and walls).
-//   - dark things (people, rain) register only where they stayed MORE THAN HALF
-//     of the exposed frames. Long exposure = whoever moves vanishes
-//     (Daguerre, Boulevard du Temple, 1838).
-// Stepping back into the moving world returns you to the moment the photo
-// ended. With a double exposure you add a second run of frames to the plate,
-// taken from any moment of the cycle.
+// Then you get a camera that never stops rolling: it remembers the last few
+// frames. Pick one frame, a run of frames, or two runs, and step inside the
+// photograph they make; time stops and the photo IS the world.
+//   - light things (lanterns) are solid wherever they were in ANY chosen frame.
+//     Several frames = trails = bridges (and walls).
+//   - dark things (people, rain) are solid only where they were in MORE THAN
+//     HALF of the chosen frames. Several frames = whoever moves vanishes
+//     (Daguerre, Boulevard du Temple, 1838). Rain is not solid in the live world.
+// Stepping back out returns you to the moving world at the moment you left it.
+// Score = frames of film used; the solver finds par.
 (function (root) {
   'use strict';
 
@@ -52,8 +52,9 @@
     }));
     let P = 1;
     for (const o of objects) P = lcm(P, o.path.length);
-    const allow = Object.assign({ camera: true, minE: 1, maxE: P, double: false }, def.allow || {});
-    allow.maxE = Math.min(allow.maxE, P);
+    const allow = Object.assign({ camera: true, minE: 1, maxE: P, double: false, memory: 8 }, def.allow || {});
+    allow.memory = Math.min(allow.memory, P);   // the camera only remembers the last few frames
+    allow.maxE = Math.min(allow.maxE, allow.memory);
     return {
       id: def.id, name: def.name, assumption: def.assumption, text: def.text || '', hint: def.hint || '',
       W, H, stone, start, goal, objects, P, allow, startF: mod(def.startF || 0, P),
@@ -180,25 +181,35 @@
     return { state: settle(L, n) };
   }
 
-  // Exposure from the moving world: the clock runs E-1 frames while the shutter is open.
-  function expose(L, s, E) {
-    if (s.mode !== 'live' || s.dead || s.won) return { error: 'Not now.' };
-    const bad = checkWindow(L, E); if (bad) return { error: bad };
-    let cur = s; const t = s.f;
-    for (let i = 1; i < E; i++) { cur = tick(L, cur, 1); if (cur.dead) return { state: cur }; }
-    const r = enterPhoto(L, cur, [[t, E]]);
-    return r.error ? { error: r.error, state: cur } : r;
+  // Which plates the camera allows: one run of frames (two from the double-exposure levels).
+  function plateOk(L, plate) {
+    if (!L.allow.camera) return 'No camera yet.';
+    if (plate.length < 1 || plate.length > (L.allow.double ? 2 : 1)) return L.allow.double ? 'Pick one or two runs of frames.' : 'Pick one run of frames.';
+    for (const [, E] of plate) {
+      if (E < L.allow.minE) return 'Too few frames for this camera.';
+      if (E > L.allow.maxE) return `This camera holds at most ${L.allow.maxE} frame${L.allow.maxE > 1 ? 's' : ''} per run.`;
+    }
+    return null;
+  }
+  const film = plate => plate.reduce((a, [, E]) => a + E, 0);
+  // The strip only remembers the last `memory` frames up to now (frame f).
+  function inMemory(L, plate, f) {
+    for (const [t, E] of plate) for (let i = 0; i < E; i++) if (mod(f - (t + i), L.P) >= L.allow.memory) return false;
+    return true;
   }
 
-  // Double exposure: add a second run of frames to the plate you stand in.
-  function addExposure(L, s, t, E) {
-    if (s.mode !== 'photo' || !L.allow.double) return { error: 'This camera has no double exposure.' };
-    if (s.plate.length > 1) return { error: 'The plate already holds two exposures.' };
-    const bad = checkWindow(L, E); if (bad) return { error: bad };
-    return enterPhoto(L, s, s.plate.concat([[mod(t, L.P), E]]));
+  // Step into a photograph made of recorded frames. The camera has been rolling,
+  // so any frame of the cycle can be used. Works from the moving world or from
+  // inside another photo; the moment you return to stays the one you left.
+  function develop2(L, s, plate) {
+    if (s.dead || s.won) return { error: 'Not now.' };
+    plate = plate.map(([t, E]) => [mod(t, L.P), E]);
+    const bad = plateOk(L, plate); if (bad) return { error: bad };
+    if (!inMemory(L, plate, s.f)) return { error: 'The strip no longer holds those frames.' };
+    return enterPhoto(L, s, plate);
   }
 
-  // Step back into the moving world at the moment the photo ended.
+  // Step back into the moving world at the moment you left it.
   function resume(L, s) {
     if (s.mode !== 'photo') return { error: 'Not in a photograph.' };
     if (isSolid(L, liveSolid(L, s.f), s.x, s.y)) return { error: 'Something in the moving world is standing where you are.' };
@@ -206,47 +217,62 @@
     return { state: settle(L, n) };
   }
 
-  // ---- solver: BFS over every action. opts.allow overrides the camera; opts.maxPhotos caps photos. ----
+  function allPlates(L) {
+    const runs = [];
+    for (let t = 0; t < L.P; t++) for (let E = L.allow.minE; E <= L.allow.maxE; E++) {
+      if (E === L.P && t > 0) continue;
+      runs.push([t, E]);
+    }
+    const plates = runs.map(r => [r]);
+    if (L.allow.double) for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length; j++) plates.push([runs[i], runs[j]]);
+    // dedupe by developed image and frame set (keep the cheapest)
+    const best = new Map();
+    for (const pl of plates) {
+      const k = develop(L, pl).solid.join('') + '|' + [...new Set(frames(pl, L.P))].sort().join(',');
+      const prev = best.get(k);
+      if (!prev || film(pl) < film(prev)) best.set(k, pl);
+    }
+    return [...best.values()].sort((a, b) => film(a) - film(b));
+  }
+
+  // ---- solver: fewest frames of film (par), then fewest actions. ----
+  // opts.allow overrides the camera; opts.maxPhotos caps photos.
   function solve(L, opts) {
     opts = opts || {};
     const L2 = Object.assign({}, L, { allow: Object.assign({}, L.allow, opts.allow || {}), _live: new Map() });
-    L2.allow.maxE = Math.min(L2.allow.maxE, L2.P);
+    L2.allow.memory = Math.min(L2.allow.memory || L2.P, L2.P); L2.allow.maxE = Math.min(L2.allow.maxE, L2.allow.memory); L2.allow.minE = Math.min(L2.allow.minE, L2.allow.maxE);
     const maxPhotos = opts.maxPhotos == null ? Infinity : opts.maxPhotos;
-    const noRewind = !!opts.noRewind;
+    const plates = L2.allow.camera ? allPlates(L2) : [];
     const s0 = initialState(L2);
-    const key = (s, k) => (s.mode === 'live' ? `L${s.x},${s.y},${s.f}` : `P${s.x},${s.y},${s.f},${plateKey(s.plate)}`) + (maxPhotos === Infinity ? '' : '#' + k);
-    const q = [[s0, [], 0]]; const seen = new Set([key(s0, 0)]);
-    const windows = [];
-    for (let t = 0; t < L2.P; t++) for (let E = L2.allow.minE; E <= L2.allow.maxE; E++) windows.push([t, E]);
-    while (q.length) {
-      const [s, path, k] = q.shift();
-      const next = [];
-      for (const d of [-1, 1]) { const n = walk(L2, s, d); if (n) next.push([n, d < 0 ? 'L' : 'R', 0]); }
-      if (s.mode === 'live') {
-        for (const d of noRewind ? [1] : [1, -1]) { const n = tick(L2, s, d); if (n) next.push([n, d > 0 ? 'wait' : 'rewind', 0]); }
-        if (L2.allow.camera && k < maxPhotos) for (let E = L2.allow.minE; E <= L2.allow.maxE; E++) {
-          const r = expose(L2, s, E); if (r.state && r.state.mode === 'photo') next.push([r.state, `photo ${E}`, 1]);
+    const key = (s, k) => (s.mode === 'live' ? `L${s.x},${s.y},${s.f}` : `P${s.x},${s.y},${s.f},${s.solid.join('')}`) + (maxPhotos === Infinity ? '' : '#' + k);
+    const buckets = [[[s0, [], 0]]]; const done = new Set();
+    for (let cost = 0; cost < buckets.length; cost++) {
+      const q = buckets[cost] || [];
+      for (let qi = 0; qi < q.length; qi++) {
+        const [s, path, k] = q[qi];
+        const kk = key(s, k); if (done.has(kk)) continue; done.add(kk);
+        if (s.won) return { steps: path, film: cost, photos: k };
+        const next = [];
+        for (const d of [-1, 1]) { const n = walk(L2, s, d); if (n) next.push([n, d < 0 ? 'L' : 'R', 0, 0]); }
+        if (s.mode === 'live') { const n = tick(L2, s, 1); if (n) next.push([n, 'wait', 0, 0]); }
+        else { const r = resume(L2, s); if (r.state) next.push([r.state, 'out', 0, 0]); }
+        if (k < maxPhotos) for (const pl of plates) {
+          if (!inMemory(L2, pl, s.f)) continue;
+          const r = develop2(L2, s, pl);
+          if (r.state) next.push([r.state, 'photo ' + JSON.stringify(pl), film(pl), 1]);
         }
-      } else {
-        const r = resume(L2, s); if (r.state) next.push([r.state, 'back', 0]);
-        if (L2.allow.double && s.plate.length === 1 && k < maxPhotos) for (const [t, E] of windows) {
-          const a = addExposure(L2, s, t, E); if (a.state) next.push([a.state, `add ${t}+${E}`, 1]);
+        for (const [n, act, c, dk] of next) {
+          if (n.dead) continue;
+          if (done.has(key(n, k + dk))) continue;
+          (buckets[cost + c] = buckets[cost + c] || []).push([n, path.concat([act]), k + dk]);
         }
-      }
-      for (const [n, act, dk] of next) {
-        if (n.dead) continue;
-        const nk = k + dk, kk = key(n, nk);
-        if (seen.has(kk)) continue; seen.add(kk);
-        const p = path.concat([act]);
-        if (n.won) return { steps: p, photos: nk };
-        q.push([n, p, nk]);
       }
     }
     return null;
   }
 
   const api = { gcd, lcm, mod, line, pingpong, stay, phase, compile, develop, liveSolid, frames, pos, cellsAt,
-    plateKey, isSolid, objectAt, currentSolid, initialState, walk, tick, expose, addExposure, enterPhoto, resume, checkWindow, solve };
+    plateKey, isSolid, objectAt, currentSolid, initialState, walk, tick, develop2, plateOk, film, inMemory, enterPhoto, resume, checkWindow, allPlates, solve };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LX = api;
 })(typeof window !== 'undefined' ? window : globalThis);

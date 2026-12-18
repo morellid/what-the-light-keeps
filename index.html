@@ -31,15 +31,21 @@
   #card .as { color:var(--gold); font:italic 500 19px "Cormorant Garamond", Georgia, serif; }
   #card .go { margin-top:14px; color:var(--mute); font-size:13px; }
   #bar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; }
-  #mode { font:600 13px Inter, sans-serif; padding:6px 12px; border-radius:20px; background:#1b1e33; border:1px solid #33365a; min-width:170px; text-align:center; }
+  #mode { font:600 13px Inter, sans-serif; display:inline-block; padding:6px 12px; border-radius:20px; background:#1b1e33; border:1px solid #33365a; min-width:170px; text-align:center; }
   #mode.photo { background:#3b3220; border-color:#7a6332; color:var(--gold); }
   #mode.expo { background:#4a1d1d; border-color:#a5483e; color:#ffd2c8; }
-  #film { display:flex; gap:3px; flex:1; min-width:200px; }
-  #film i { flex:1; height:24px; border-radius:3px; background:#1a1d30; position:relative; }
-  #film i.a { background:var(--gold); }
-  #film i.b { background:var(--cyan); }
-  #film i.now::after { content:""; position:absolute; left:50%; top:-6px; bottom:-6px; width:2px; margin-left:-1px; background:#fff; border-radius:2px; }
-  #film i.ghost::before { content:""; position:absolute; left:50%; top:-7px; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:var(--cyan); }
+  #stripWrap { margin-top:12px; background:#121423; border:1px solid #262a45; border-radius:10px; padding:10px 12px 12px; }
+  #stripTop { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--mute); font-size:13px; margin-bottom:8px; }
+  #stripTop b { color:var(--ink); font-weight:600; }
+  #strip { display:flex; gap:4px; overflow-x:auto; padding:8px 2px 4px; user-select:none; touch-action:none; }
+  .fr { position:relative; flex:0 0 auto; border-radius:5px; border:2px solid #23263f; background:#08090f; cursor:pointer; }
+  .fr canvas { display:block; border-radius:3px; }
+  .fr .n { position:absolute; left:4px; bottom:1px; font:600 10px Inter, sans-serif; color:#8d8aa0; }
+  .fr.blank canvas { opacity:.12; }
+  .fr.a { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 14px rgba(255,200,97,.35); }
+  .fr.b { border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(127,224,220,.35); }
+  .fr.now::after { content:""; position:absolute; left:50%; top:-9px; width:0; height:0; margin-left:-6px; border:6px solid transparent; border-top-color:#fff; }
+  #score { font:600 13px Inter, sans-serif; color:var(--gold); }
   #hint { margin-top:10px; color:var(--mute); }
   #msg { margin-top:6px; min-height:22px; }
   #msg.bad { color:var(--bad); } #msg.good { color:var(--gold); }
@@ -64,20 +70,21 @@
     <canvas id="view"></canvas>
     <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
   </div>
-  <div id="bar">
-    <span id="mode">▶ moving world</span>
-    <div id="film"></div>
+  <div id="stripWrap">
+    <div id="stripTop"><span><span id="mode">▶ moving world</span></span><span id="stripHelp"></span><span id="score"></span></div>
+    <div id="strip"></div>
   </div>
   <div id="msg"></div>
   <div id="hint"></div>
   <div id="pad">
     <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button>
-    <button data-k="f" class="f">Shutter</button><button data-k=" ">Space</button>
-    <button data-k="q">Q</button><button data-k="e">E</button><button data-k="z">Undo</button>
+    <button data-k="f" class="f">Step in</button><button data-k=" ">Step out</button>
+    <button data-k="z">Undo</button>
   </div>
   <details>
-    <summary>How the photograph works</summary>
-    <p>When you let go of the shutter, the photograph replaces the world and time stops. Lanterns are light: they are solid everywhere they passed while the shutter was open. People and rain are dark: they are solid only where they stayed for more than half of the exposure. Space takes you back to the moving world, at the moment the photograph ended. All keys: <kbd>←</kbd><kbd>→</kbd> walk, <kbd>F</kbd> hold shutter, <kbd>Space</kbd> back to the moving world / let time run, <kbd>Q</kbd><kbd>E</kbd> step time backwards and forwards (holds it), <kbd>Z</kbd> undo, <kbd>R</kbd> restart, <kbd>N</kbd><kbd>P</kbd> next / previous level.</p>
+    <summary>How the camera works</summary>
+    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs: the world holds still while you look through the viewfinder. Press F to step inside the photograph they make (Esc to look away). Time stops while you are inside. Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
+    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click or <kbd>Q</kbd><kbd>E</kbd> choose frames · drag or <kbd>W</kbd><kbd>S</kbd> more or fewer frames · <kbd>Tab</kbd> or shift-click second run · <kbd>Esc</kbd> clear · <kbd>F</kbd> step in · <kbd>Space</kbd> step out · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
   </details>
 </main>
 
@@ -86,34 +93,37 @@
 <script>
 {
 'use strict';
-const TICK = 520;                    // ms per frame of the world
-const STORE = 'long-exposure-v2';
+const TICK = 560;                    // ms per frame of the world
+const STORE = 'long-exposure-v3';
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d');
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const mod = (a, n) => ((a % n) + n) % n;
 
-let save = { done: {}, level: 0 };
+let save = { done: {}, best: {}, level: 0 };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) {}
+save.best = save.best || {};
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) {} };
 
 // ---------------- game state ----------------
-let L, S, levelIdx, C = 64, DPR = 1;
+let L, S, levelIdx, C = 64, DPR = 1, par = null;
 let history = [];                      // undo checkpoints
-let paused = false, phi = 1, acc = 0;  // phi: animation progress of the last tick (0..1)
-let prevF = 0;                         // frame the last tick came from (for interpolation)
+let phi = 1, acc = 0, prevF = 0;       // animation of the last tick
 let pv = { x: 0, y: 0 }, pvFrom = { x: 0, y: 0 }, pvT = 1, facing = 1, walkAnim = 0;
-let expo = null;                       // open shutter: { t, count, plateB, startState }
-let ghost = 0;                         // ghost clock (photo mode, for the double exposure)
+let recorded = new Set();              // frames the camera has seen
+let sel = null, active = 0;            // chosen runs of frames on the strip, and which run the keys edit
+let filmUsed = 0;
 let cardOpen = true, deadTimer = 0, wonShown = false, flash = 0;
-let bgCache = null, plateCanvas = null, grain = null;
+let bgCache = null, grain = null, pvCanvas = null, thumbs = [];
 
 function loadLevel(i) {
   levelIdx = (i + LX_LEVELS.length) % LX_LEVELS.length;
   save.level = levelIdx; persist();
   L = LX.compile(LX_LEVELS[levelIdx]);
   S = LX.initialState(L);
-  history = []; paused = false; phi = 1; acc = 0; prevF = S.f; expo = null; ghost = S.f; deadTimer = 0; wonShown = false;
+  history = []; phi = 1; acc = 0; prevF = S.f; deadTimer = 0; wonShown = false; filmUsed = 0;
+  recorded = new Set([S.f]); sel = null; active = 0; par = null;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name;
@@ -123,8 +133,10 @@ function loadLevel(i) {
   $('cardA').textContent = levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase();
   $('card').classList.remove('hide'); cardOpen = true;
   $('hint').innerHTML = L.hint;
+  $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
-  dots(); film();
+  dots(); buildStrip(); hud();
+  setTimeout(() => { const sol = LX.solve(L); par = sol ? sol.film : null; hud(); }, 30);
 }
 
 function dots() {
@@ -143,12 +155,14 @@ function resize() {
   view.style.width = L.W * C + 'px'; view.style.height = L.H * C + 'px';
   $('stageWrap').style.width = L.W * C + 'px';
   bgCache = buildBackground();
-  plateCanvas = document.createElement('canvas'); plateCanvas.width = view.width; plateCanvas.height = view.height;
+  pvCanvas = document.createElement('canvas'); pvCanvas.width = view.width; pvCanvas.height = view.height;
   grain = grain || buildGrain();
 }
-addEventListener('resize', () => { if (L) resize(); });
+addEventListener('resize', () => { if (L) { resize(); buildStrip(); } });
 
-function checkpoint(st) { history.push({ S: st || S, ghost }); if (history.length > 400) history.shift(); }
+function snapshot() { return { S, filmUsed, sel: sel && sel.map(r => r.slice()) }; }
+function checkpoint(st) { history.push(st || snapshot()); if (history.length > 400) history.shift(); }
+function restore(h) { S = h.S; filmUsed = h.filmUsed; sel = h.sel; active = 0; pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; }
 function setState(n) {
   if (!n) return;
   if (n.x !== S.x || n.y !== S.y) { pvFrom = { x: pv.x, y: pv.y }; pvT = 0; }
@@ -156,121 +170,183 @@ function setState(n) {
   S = n;
   if (S.dead) { setMsg(S.why + ' Rewinding…', 'bad'); deadTimer = 900; }
   if (S.won && !wonShown) {
-    wonShown = true; save.done[L.id] = true; persist(); dots();
-    setMsg(levelIdx < LX_LEVELS.length - 1 ? 'Through the door. Press N for the next level.' : 'That was the last level. Thanks for playing.', 'good');
+    wonShown = true; save.done[L.id] = true;
+    const prev = save.best[L.id]; if (prev == null || filmUsed < prev) save.best[L.id] = filmUsed;
+    persist(); dots();
+    let m = 'Through the door.';
+    if (L.allow.camera) {
+      m += ` You used ${filmUsed} frame${filmUsed === 1 ? '' : 's'} of film.`;
+      if (par != null) m += filmUsed <= par ? ' That is par. ★' : ` Par is ${par}: there is a thriftier way.`;
+    }
+    m += levelIdx < LX_LEVELS.length - 1 ? ' Press N for the next level.' : ' That was the last level.';
+    setMsg(m, 'good');
   }
 }
 
 // ---------------- time ----------------
-function doTick(dir) {
-  const n = LX.tick(L, S, dir);
-  if (!n) return;
-  prevF = S.f; phi = 0;
-  setState(n);
-  if (expo && !expo.plateB) { expo.count++; if (expo.count >= L.allow.maxE) closeShutter(); }
-}
-
 function update(dt) {
   if (deadTimer > 0) {
     deadTimer -= dt;
-    if (deadTimer <= 0) {
-      const h = history.pop();
-      S = h ? h.S : LX.initialState(L); if (h) ghost = h.ghost;
-      pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; paused = true; expo = null;
-      setMsg('Rewound. Time is held: Space lets it run.');
-    }
+    if (deadTimer <= 0) { const h = history.pop(); if (h) restore(h); else { S = LX.initialState(L); pv = { x: S.x, y: S.y }; } setMsg('Rewound.'); }
     return;
   }
   phi = Math.min(1, phi + dt / TICK);
   pvT = Math.min(1, pvT + dt / 140);
   pv.x = lerp(pvFrom.x, S.x, ease(pvT)); pv.y = lerp(pvFrom.y, S.y, ease(pvT));
   if (pvT < 1) walkAnim += dt / 90;
-  if (cardOpen || S.won) return;
-  const running = S.mode === 'live' && (!paused || (expo && !expo.plateB));
-  if (running) { acc += dt; if (acc >= TICK) { acc -= TICK; doTick(1); } } else acc = 0;
-  if (expo && expo.plateB) {           // double exposure: the clock outside the photo runs while the shutter is open
-    expo.acc += dt;
-    if (expo.acc >= TICK) { expo.acc -= TICK; if (expo.count >= L.allow.maxE) closeShutter(); else { expo.count++; ghost = (ghost + 1) % L.P; } }
+  if (cardOpen || S.won || S.mode !== 'live' || sel) return;   // looking through the viewfinder holds the moment
+  acc += dt;
+  if (acc >= TICK) {
+    acc -= TICK;
+    const n = LX.tick(L, S, 1);
+    if (n) { prevF = S.f; phi = 0; setState(n); recorded.add(S.f); }
   }
 }
 
 // ---------------- camera ----------------
-function openShutter() {
-  if (expo || S.dead || S.won) return;
-  if (!L.allow.camera) { setMsg('You have no camera yet.'); return; }
-  if (S.mode === 'live') {
-    expo = { t: S.f, count: 1, plateB: false, startState: S };
-    paused = false; acc = 0;
-  } else {
-    if (!L.allow.double) { setMsg('Press Space to step back into the moving world first.'); return; }
-    if (S.plate.length > 1) { setMsg('The plate already holds two exposures.'); return; }
-    expo = { t: ghost, count: 1, plateB: true, acc: 0 };
-  }
-  const g = plateCanvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, plateCanvas.width, plateCanvas.height);
-  setMsg('Shutter open…');
+const selFrames = (runs) => runs ? LX.frames(runs, L.P) : [];
+function selProblem() {
+  if (!sel) return 'Choose frames on the strip first.';
+  if (selFrames(sel).some(f => !recorded.has(f))) return 'The camera has not recorded those frames yet.';
+  if (!LX.inMemory(L, sel, S.f)) return `The camera only remembers the last ${L.allow.memory} frames.`;
+  const bad = LX.plateOk(L, sel); if (bad) return bad;
+  return null;
 }
-function closeShutter() {
-  if (!expo) return;
-  const e = expo; expo = null;
-  let r;
-  if (!e.plateB) { checkpoint(e.startState); r = LX.enterPhoto(L, S, [[e.t, e.count]]); }
-  else { checkpoint(); r = LX.addExposure(L, S, e.t, e.count); ghost = S.f; }
-  if (r.error) { history.pop(); setMsg(r.error + ' The plate is spoiled.', 'bad'); if (!e.plateB) paused = true; return; }
-  setState(r.state); ghost = S.f; flash = 1;
-  setMsg(S.plate.length > 1 ? `Double exposure: ${frameWord(S.plate)}. Space steps back into the moving world.`
-    : `${e.count}-frame exposure. You are inside the photograph. Space steps back into the moving world.`);
-}
-function frameWord(plate) { return plate.map(([t, E]) => `${E} frame${E > 1 ? 's' : ''} from ${t}`).join(' + '); }
+function samePlate(a, b) { return a && b && LX.plateKey(a) === LX.plateKey(b); }
+function previewing() { return sel && !(S.mode === 'photo' && samePlate(sel, S.plate)); }
 
-function backToWorld() {
-  const r = LX.resume(L, S);
-  if (r.error) { setMsg(r.error, 'bad'); return; }
-  checkpoint(); setState(r.state); prevF = S.f; phi = 1; paused = true;
-  setMsg('Back in the moving world, at the moment the photo ended. Time is held: Space lets it run.');
+function stepIn() {
+  if (S.dead || S.won) return;
+  if (!L.allow.camera) return setMsg('You have no camera yet.');
+  const bad = selProblem(); if (bad) return setMsg(bad, 'bad');
+  if (S.mode === 'photo' && samePlate(sel, S.plate)) return setMsg('You are already inside this photograph.');
+  const r = LX.develop2(L, S, sel);
+  if (r.error) return setMsg(r.error, 'bad');
+  checkpoint();
+  filmUsed += LX.film(sel);
+  setState(r.state); flash = 1;
+  if (!S.won) setMsg(`Inside the photograph (${frameWord(sel)}). Time has stopped. Space steps back out.`);
 }
+function frameWord(plate) { return plate.map(([t, E]) => E === 1 ? `frame ${t}` : `frames ${t} to ${mod(t + E - 1, L.P)}`).join(' + '); }
+
+function stepOut() {
+  if (S.mode !== 'photo') return;
+  const r = LX.resume(L, S);
+  if (r.error) return setMsg(r.error, 'bad');
+  checkpoint(); setState(r.state); prevF = S.f; phi = 1; acc = 0; sel = null;
+  setMsg('Back in the moving world, at the moment you left it.');
+}
+
+function setRun(i, t, E) {
+  if (!L.allow.camera) return;
+  E = Math.max(L.allow.minE, Math.min(L.allow.maxE, E));
+  if (!sel) sel = [];
+  if (i > 0 && !L.allow.double) i = 0;
+  if (i >= sel.length) { i = sel.length; }
+  sel[i] = [mod(t, L.P), E]; active = i;
+  const bad = selProblem(); setMsg(bad && bad !== 'Choose frames on the strip first.' ? bad : `Preview: ${frameWord(sel)} · ${LX.film(sel)} frame${LX.film(sel) > 1 ? 's' : ''} of film. Press F to step inside.`, bad ? 'bad' : '');
+  hud();
+}
+
+// ---------------- strip ----------------
+function buildStrip() {
+  const el = $('strip');
+  const w = Math.max(54, Math.min(120, Math.floor((el.clientWidth || 900) / L.allow.memory) - 6));
+  const s = w / L.W, h = Math.round(L.H * s);
+  thumbs = []; stripNow = -1;
+  el.innerHTML = '';
+  for (let f = 0; f < L.P; f++) {
+    const d = document.createElement('div'); d.className = 'fr'; d.dataset.f = f;
+    const c = document.createElement('canvas'); c.width = Math.round(w * 2); c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
+    const g = c.getContext('2d'); g.scale(2 * s, 2 * s);
+    g.fillStyle = '#141734'; g.fillRect(0, 0, L.W, L.H);
+    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) { g.fillStyle = '#4a4250'; g.fillRect(x, y, 1.02, 1.02); }
+    for (const o of L.objects) {
+      const [px, py, back] = LX.pos(o, f);
+      for (const [dx, dy] of o.shape) {
+        g.fillStyle = o.type === 'light' ? '#ffc861' : o.kind === 'rain' ? '#bcd6ff' : back ? '#3b3f5e' : '#8e92c0';
+        if (o.kind === 'rain') g.fillRect(px + 0.4, py + dy, 0.2, 1); else g.fillRect(px + dx + 0.12, py + dy + (o.type === 'light' ? 0.2 : 0.05), 0.76, o.type === 'light' ? 0.6 : 0.95);
+      }
+    }
+    if (L.goal) { g.fillStyle = '#ffb35c'; g.fillRect(L.goal[0] + 0.25, L.goal[1] + 0.1, 0.5, 0.9); }
+    const n = document.createElement('span'); n.className = 'n';
+    d.appendChild(c); d.appendChild(n); thumbs.push(d);
+  }
+  layoutStrip();
+}
+// The strip holds the last `memory` frames, oldest on the left, now on the right.
+function slotPhase(j) { return mod(S.f - (L.allow.memory - 1 - j), L.P); }
+let stripNow = -1;
+function layoutStrip() {
+  if (!L.allow.camera) return;
+  if (stripNow === S.f && $('strip').children.length === L.allow.memory) return;
+  stripNow = S.f;
+  const el = $('strip'); el.innerHTML = '';
+  for (let j = 0; j < L.allow.memory; j++) {
+    const d = thumbs[slotPhase(j)]; d.dataset.slot = j;
+    const ago = L.allow.memory - 1 - j;
+    d.querySelector('.n').textContent = ago ? `-${ago}` : 'now';
+    el.appendChild(d);
+  }
+}
+let drag = null;
+$('strip').addEventListener('pointerdown', e => {
+  const fr = e.target.closest('.fr'); if (!fr) return;
+  e.preventDefault(); $('card').classList.add('hide'); cardOpen = false;
+  const j = +fr.dataset.slot;
+  const run = (e.shiftKey && L.allow.double && sel && sel.length) ? 1 : 0;
+  if (run === 0 && sel && sel.length > 1 && !e.shiftKey) sel = sel.slice(0, 1);
+  drag = { run, anchor: j };
+  setRun(run, slotPhase(j), 1);
+  $('strip').setPointerCapture(e.pointerId);
+});
+$('strip').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY); const fr = el && el.closest && el.closest('.fr'); if (!fr) return;
+  const j = +fr.dataset.slot, a = Math.min(drag.anchor, j), b = Math.max(drag.anchor, j);
+  setRun(drag.run, slotPhase(a), b - a + 1);
+});
+addEventListener('pointerup', () => { drag = null; });
 
 // ---------------- input ----------------
 let lastWalk = 0;
-function key(k, down, repeat) {
-  if (down && cardOpen) { $('card').classList.add('hide'); cardOpen = false; if (!'fFnNpP'.includes(k)) return; }
-  if (k === 'f' || k === 'F') { if (down && !repeat) openShutter(); if (!down) closeShutter(); return; }
+function key(k, down, repeat, shift) {
+  if (down && cardOpen) { $('card').classList.add('hide'); cardOpen = false; if (!'nNpP'.includes(k)) return; }
   if (!down) return;
   if (k === 'n' || k === 'N') return loadLevel(levelIdx + 1);
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
-  if (S.dead || expo) return;
-  if (k === 'z' || k === 'Z') {
-    const h = history.pop();
-    if (h) { S = h.S; ghost = h.ghost; pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; paused = S.mode === 'live'; wonShown = false; setMsg('Undone. Time is paused.'); }
-    return;
-  }
+  if (S.dead) return;
+  if (k === 'z' || k === 'Z') { const h = history.pop(); if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
     const now = performance.now(); if (repeat && now - lastWalk < 130) return; lastWalk = now;
     const dir = (k === 'ArrowLeft' || k === 'a') ? -1 : 1;
+    if (previewing() && S.mode === 'photo') return setMsg('Press F to step into the new photograph, or Esc to keep this one.');
     const n = LX.walk(L, S, dir);
     if (n) { checkpoint(); setState(n); } else facing = dir;
     return;
   }
-  if (k === ' ') {
-    if (S.mode === 'photo') backToWorld();
-    else if (paused) { paused = false; setMsg(''); }
+  if (k === 'f' || k === 'F' || k === 'Enter') return stepIn();
+  if (k === ' ') return stepOut();
+  if (k === 'Escape') { sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; setMsg(''); return; }
+  if (!L.allow.camera) return;
+  const cur = sel && sel[active] ? sel[active] : [S.f, 1];
+  if (k === 'q' || k === 'Q') return setRun(active, cur[0] - 1, cur[1]);
+  if (k === 'e' || k === 'E') return setRun(active, sel && sel[active] ? cur[0] + 1 : cur[0], cur[1]);
+  if (k === 'w' || k === 'W' || k === 'ArrowUp') return setRun(active, cur[0], cur[1] + 1);
+  if (k === 's' || k === 'S' || k === 'ArrowDown') return setRun(active, cur[0], cur[1] - 1);
+  if (k === 'Tab') {
+    if (!L.allow.double) return setMsg('This camera holds one run of frames.');
+    if (!sel || sel.length < 2) setRun(1, cur[0] + cur[1] + 1, 1); else { active = 1 - active; hud(); }
     return;
   }
-  if (k === 'q' || k === 'Q' || k === 'e' || k === 'E') {
-    const d = (k === 'q' || k === 'Q') ? -1 : 1;
-    if (S.mode === 'live') { paused = true; checkpoint(); doTick(d); setMsg(`Time held at frame ${S.f}. The world still moves when you step it; only a photo makes it solid. Space lets time run.`); }
-    else if (L.allow.double) { ghost = (ghost + d + L.P) % L.P; setMsg(`The next exposure would start at frame ${ghost}. Hold F to add it to the plate.`); }
-  }
+  if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; hud(); }
 }
-const KEYS = new Set(['ArrowLeft', 'ArrowRight', ' ', 'f', 'F', 'q', 'Q', 'e', 'E', 'z', 'Z', 'r', 'R', 'n', 'N', 'p', 'P', 'a', 'd']);
-addEventListener('keydown', e => { if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat); } else if (cardOpen && !e.metaKey && !e.ctrlKey) key(e.key, true, false); });
-addEventListener('keyup', e => { if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, false, false); } });
+const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'f', 'F', 'Enter', 'q', 'Q', 'e', 'E', 'w', 'W', 's', 'S', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'n', 'N', 'p', 'P', 'a', 'd']);
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
 $('card').addEventListener('pointerdown', () => { $('card').classList.add('hide'); cardOpen = false; });
-document.querySelectorAll('#pad button').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); key(b.dataset.k, true, false); });
-  b.addEventListener('pointerup', e => { e.preventDefault(); key(b.dataset.k, false, false); });
-});
+document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); key(b.dataset.k, true, false); }));
 
 // ---------------- art ----------------
 function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
@@ -534,47 +610,17 @@ function drawTrailCell(g, x, y, time) {
   g.restore();
 }
 
-function render(time) {
-  const g = ctx;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+function drawScene(g, time, plate) {
   const W = L.W * C, H = L.H * C;
-  const inPhoto = S.mode === 'photo';
   g.save();
-  if (inPhoto) g.filter = 'sepia(0.9) saturate(0.55) brightness(0.9) contrast(1.08)';
+  if (plate) g.filter = 'sepia(0.9) saturate(0.55) brightness(0.9) contrast(1.08)';
   g.drawImage(bgCache, 0, 0, W, H);
   g.restore();
   drawBoxes(g);
-  if (!inPhoto) drawPaths(g);
+  if (!plate) drawPaths(g);
   drawDoor(g, time);
-
-  if (inPhoto) {
-    drawPhoto(g, S.plate, time);
-    if (L.allow.double && S.plate.length === 1 && !expo) {    // where things are at the moment the next exposure would start
-      g.save(); g.filter = 'grayscale(1) blur(1px)'; drawObjects(g, ghost, ghost, 1, 0.18, time); g.restore();
-    }
-  } else {
-    drawObjects(g, prevF, S.f, phi, 1, time);
-  }
-
-  if (expo) {
-    const pg = plateCanvas.getContext('2d');
-    pg.setTransform(DPR, 0, 0, DPR, 0, 0);
-    pg.globalCompositeOperation = 'lighter';
-    if (!expo.plateB) drawObjects(pg, prevF, S.f, phi, 0.05, time);
-    else drawObjects(pg, ghost, (ghost + 1) % L.P, Math.min(1, expo.acc / TICK), 0.05, time);
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(plateCanvas, 0, 0); g.restore();
-    const k = Math.min(1, expo.count / Math.max(2, L.allow.maxE));
-    const ir = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * (0.5 - 0.15 * k), W / 2, H / 2, Math.max(W, H) * 0.72);
-    ir.addColorStop(0, 'rgba(0,0,0,0)'); ir.addColorStop(1, 'rgba(0,0,0,0.85)');
-    g.fillStyle = ir; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#ff5b4a'; g.beginPath(); g.arc(C * 0.45, C * 0.45, C * 0.12 * (0.8 + 0.2 * Math.sin(time / 120)), 0, 7); g.fill();
-    g.font = `600 ${Math.max(13, C * 0.26)}px Inter, sans-serif`; g.fillStyle = '#ffd9d2';
-    g.fillText(`shutter open · ${expo.count} frame${expo.count > 1 ? 's' : ''}`, C * 0.7, C * 0.54);
-  }
-
-  drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, inPhoto);
-
-  if (inPhoto) {
+  if (plate) drawPhoto(g, plate, time); else drawObjects(g, prevF, S.f, phi, 1, time);
+  if (plate) {
     g.save(); g.globalCompositeOperation = 'overlay';
     const ox = (time * 0.37) % 256, oy = (time * 0.61) % 256;
     for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grain, x, y);
@@ -582,42 +628,63 @@ function render(time) {
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
     vg.addColorStop(0, 'rgba(40,25,10,0)'); vg.addColorStop(1, 'rgba(40,25,10,0.55)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+}
+
+function render(time) {
+  const g = ctx;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const W = L.W * C, H = L.H * C;
+  const inPhoto = S.mode === 'photo';
+  drawScene(g, time, inPhoto ? S.plate : null);
+  let blocked = false;
+  if (previewing()) {
+    const pg = pvCanvas.getContext('2d');
+    pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.clearRect(0, 0, W, H);
+    drawScene(pg, time, sel);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.86; g.drawImage(pvCanvas, 0, 0); g.restore();
+    const dev = LX.develop(L, sel); blocked = LX.isSolid(L, dev.solid, S.x, S.y) || !!selProblem();
+    g.save(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = blocked ? '#ff7a6b' : '#efe4cc'; g.strokeRect(6, 6, W - 12, H - 12); g.restore();
+    g.font = `600 ${Math.max(13, C * 0.24)}px Inter, sans-serif`; g.fillStyle = blocked ? '#ffb3a8' : '#fff4dc';
+    g.fillText(blocked ? 'preview · you would be inside something solid' : 'preview · F to step inside', C * 0.35, C * 0.5);
+  }
+  drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, inPhoto || previewing());
+  if (inPhoto && !previewing()) {
     const bw = Math.max(5, C * 0.14);
     g.strokeStyle = '#efe4cc'; g.lineWidth = bw; g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
-  } else if (paused && !expo) {
-    g.fillStyle = 'rgba(30,40,90,0.22)'; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,0.75)'; const s = C * 0.14;
-    g.fillRect(W - C * 0.7, C * 0.3, s, s * 2.6); g.fillRect(W - C * 0.7 + s * 1.7, C * 0.3, s, s * 2.6);
   }
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
   if (S.dead) { g.fillStyle = 'rgba(120,20,20,0.3)'; g.fillRect(0, 0, W, H); }
 }
 
 // ---------------- HUD ----------------
-function film() {
-  const el = $('film');
-  if (el.children.length !== L.P) el.innerHTML = Array.from({ length: L.P }, (_, i) => `<i title="frame ${i}"></i>`).join('');
-  const kids = el.children, A = new Set(), B = new Set();
-  if (S.mode === 'photo') { LX.frames([S.plate[0]], L.P).forEach(f => A.add(f)); if (S.plate[1]) LX.frames([S.plate[1]], L.P).forEach(f => B.add(f)); }
-  if (expo) for (let i = 0; i < expo.count; i++) (expo.plateB ? B : A).add((expo.t + i) % L.P);
-  for (let i = 0; i < kids.length; i++) {
-    kids[i].className = (A.has(i) ? 'a ' : '') + (B.has(i) ? 'b ' : '') + (S.mode === 'live' && i === S.f ? 'now ' : '') + (S.mode === 'photo' && L.allow.double && i === ghost ? 'ghost' : '');
+function hud() {
+  if (!L) return;
+  layoutStrip();
+  const kids = $('strip').children;
+  const A = new Set(sel && sel[0] ? LX.frames([sel[0]], L.P) : []), B = new Set(sel && sel[1] ? LX.frames([sel[1]], L.P) : []);
+  for (let j = 0; j < kids.length; j++) {
+    const f = slotPhase(j);
+    kids[j].className = 'fr' + (recorded.has(f) ? '' : ' blank') + (A.has(f) ? ' a' : '') + (B.has(f) ? ' b' : '') + (j === kids.length - 1 ? ' now' : '');
   }
   const m = $('mode');
-  if (expo) { m.className = 'expo'; m.textContent = `● exposing · ${expo.count}`; }
-  else if (S.mode === 'photo') { m.className = 'photo'; m.textContent = S.plate.length > 1 ? '◫ inside a double exposure' : '◫ inside the photograph'; }
-  else { m.className = ''; m.textContent = paused ? '❚❚ time held' : '▶ moving world'; }
+  if (S.mode === 'photo') { m.className = 'photo'; m.textContent = '◫ inside the photograph · time stopped'; }
+  else if (sel) { m.className = 'photo'; m.textContent = '◎ viewfinder · time held'; }
+  else { m.className = ''; m.textContent = '▶ moving world · recording'; }
+  $('stripHelp').innerHTML = L.allow.double ? 'click a frame · drag for more · shift-click for a second run' : L.allow.maxE > 1 ? 'click a frame · drag across frames for more' : 'click a frame';
+  $('score').textContent = L.allow.camera ? `film used ${filmUsed}` + (par != null ? ` · par ${wonShown || save.done[L.id] ? par : '?'}` : '') + (save.best[L.id] != null ? ` · best ${save.best[L.id]}` : '') : '';
 }
 
-let last = performance.now();
+let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
-  update(dt); render(now); film();
+  update(dt); render(now);
+  if (now - lastHud > 60) { hud(); lastHud = now; }
   requestAnimationFrame(loop);
 }
 loadLevel(save.level || 0);
 requestAnimationFrame(loop);
-window.__lx = { get S() { return S; }, get L() { return L; }, get paused() { return paused; }, get expo() { return expo; } };   // for automated play-testing
+window.__lx = { get S() { return S; }, get L() { return L; }, get sel() { return sel; }, get recorded() { return [...recorded]; }, get par() { return par; }, get film() { return filmUsed; } };   // for automated play-testing
 }
 </script>
 </body>
