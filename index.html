@@ -235,6 +235,7 @@ function update(dt) {
   if (selBadAt && performance.now() - selBadAt > 1600) { selBadAt = 0; sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; hud(); }
   if (cardOpen || S.won || S.mode !== 'live' || sel) return;   // looking through the viewfinder holds the moment
   acc += dt;
+  if (window.__lxPaused) { acc = 0; if (!window.__lxStep) return; window.__lxStep = 0; acc = TICK; }   // test hook: a frozen, steppable clock
   if (acc >= TICK) {
     acc -= TICK;
     const n = LX.tick(L, S, 1);
@@ -322,6 +323,7 @@ function buildStrip() {
     g.fillStyle = '#efe6d1'; g.fillRect(0, 0, L.W, L.H);
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) { g.fillStyle = '#8a7a68'; g.fillRect(x, y, 1.02, 1.02); }
     for (const o of L.objects) {
+      if (o.type === 'decor') continue;
       const [px, py, back] = LX.pos(o, f);
       for (const [dx, dy] of o.shape) {
         g.fillStyle = o.type === 'light' ? '#e8a332' : o.kind === 'rain' ? '#6f8fc2' : o.kind === 'kept' ? 'rgba(60,55,60,0.3)' : back ? 'rgba(40,32,28,0.3)' : '#2a211c';
@@ -904,7 +906,7 @@ function drawRain(g, cx, cy, alpha, frozen, id = 0) {
 function drawPaths(g) {
   const k = K(9);
   for (const o of L.objects) {
-    if (o.kind === 'rain' || o.kind === 'kept') continue;
+    if (o.kind === 'rain' || o.kind === 'kept' || o.type === 'decor') continue;
     const pts = o.path.filter(p => p[1] >= 0 && !p[2]).map(([x, y]) => [x * C + C / 2, y * C + C / 2]);
     for (let i = 0; i + 1 < pts.length; i++) {        // a dotted pencil hint of where things go
       const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; if (x0 === x1 && y0 === y1) continue;
@@ -929,6 +931,10 @@ function drawObjects(g, fA, fB, t, alpha, time) {
   });
 }
 function drawObj(g, o, x, y, dir, alpha, time, step, back, id) {
+  if (o.type === 'decor') {                   // a bird: two pencil arcs, flapping
+    const k = K(120 + id), cx = (x + 0.5) * C, cy = (y + 0.5) * C, f = Math.sin(time / 120 + id) * C * 0.08, w = C * 0.22;
+    g.save(); g.globalAlpha = alpha * 0.8; sLine(g, k, cx - w, cy - f, cx, cy + C * 0.03, 0.75, lineW('pencil') * 1.3, '50,44,48'); sLine(g, k, cx, cy + C * 0.03, cx + w, cy - f, 0.75, lineW('pencil') * 1.3, '50,44,48'); g.restore(); return;
+  }
   if (o.type === 'light') drawLantern(g, x, y, alpha, time, id);
   else if (o.kind === 'rain') drawRain(g, x, y, alpha, false, id);
   else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, alpha, time, false, id);
@@ -954,10 +960,20 @@ function drawBoxes(g) {
 }
 // The developed photograph: bands of light, ghosts, frozen rain, people who stayed still.
 function drawPhoto(g, plate, time) {
-  const dev = LX.develop(L, plate), fr = dev.fr, n = fr.length;
+  // drawn in the world's own coordinates (the mirror and the negative are applied to the finished print)
+  const dev = LX.develop(Object.assign({}, L, { mirror: false, negative: false }), plate, S), fr = dev.fr, n = fr.length;
+  if (L.self && S.rec) {                     // the boy was in the picture too: kept where he stood still, a ghost where he moved
+    for (let i = 0; i < dev.me.length; i++) if (dev.me[i] > 0) {
+      const x = i % L.W, y = (i / L.W) | 0;
+      g.save(); g.globalAlpha = dev.me[i] > 0.5 ? 0.9 : 0.2 + 0.3 * dev.me[i]; drawPlayer(g, x, y, 1, 0, false); g.restore();
+    }
+  }
   L.objects.forEach((o, id) => { if (o.type !== 'light') return;
     const cells = new Map(); fr.forEach(f => { const [x, y] = LX.pos(o, f); cells.set(x + ',' + y, [x, y]); });
-    for (const [x, y] of cells.values()) drawTrailCell(g, x, y, time, id);
+    for (const [x, y] of cells.values()) {
+      if (L.negative) { const k2 = K(95 + x * 7 + y); g.fillStyle = 'rgba(30,24,20,0.92)'; pathPts(g, wob([[x * C, y * C + C * 0.08], [(x + 1) * C, y * C + C * 0.08], [(x + 1) * C, (y + 1) * C - C * 0.08], [x * C, (y + 1) * C - C * 0.08]], C * 0.05, k2)); g.fill(); }   // a hole, once inverted
+      else drawTrailCell(g, x, y, time, id);
+    }
     const k = K(81 + id);
     for (const [t0, E] of plate) for (let i = 1; i < E; i++) {   // the lantern's path, scribbled between consecutive frames
       const [x0, y0] = LX.pos(o, t0 + i - 1), [x1, y1] = LX.pos(o, t0 + i);
@@ -1003,7 +1019,10 @@ function drawScene(g, time, plate) {
   // inside a photograph: the same drawing, developed into a toned silver print pasted on the page
   if (!photoCanvas || photoCanvas.width !== view.width || photoCanvas.height !== view.height) { photoCanvas = document.createElement('canvas'); photoCanvas.width = view.width; photoCanvas.height = view.height; }
   const pg = photoCanvas.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); drawRaw(pg, time, plate);
-  g.save(); g.filter = 'sepia(0.85) saturate(0.75) contrast(1.15) brightness(0.9)'; g.drawImage(photoCanvas, 0, 0, W, H); g.restore();
+  g.save();
+  g.filter = L.negative ? 'invert(1) sepia(0.7) saturate(0.6) contrast(1.1) brightness(0.95)' : 'sepia(0.85) saturate(0.75) contrast(1.15) brightness(0.9)';
+  if (L.mirror) { g.translate(W, 0); g.scale(-1, 1); }   // a daguerreotype is reversed left to right
+  g.drawImage(photoCanvas, 0, 0, W, H); g.restore();
   g.save(); g.globalCompositeOperation = 'overlay';
   const ox = (time * 0.37) % 256, oy = (time * 0.61) % 256;
   for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grain, x, y);

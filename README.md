@@ -74,3 +74,15 @@ Everything is hand drawn on canvas with line boil (redrawn with new wobble every
 Ink = solid, pencil = passable (ghosts, live rain, kept figures before the photo). Watercolour only for light (lanterns, door, trails) and the boy's red scarf.
 Inside a photograph the page becomes a sepia print with tape corners; solid trails are hatched gold bands.
 People and key objects are drawn over a posed skeleton (walk cycle) in local units, like an illustrator would: wash, hatched shadow side, inked contour, faces in profile, period costume (gentleman with top hat and cane, woman with bonnet and basket, workman with sack, watchman with shako and pike, the father with hands behind his back, the kneeling bootblack, the boy with scarf and box camera). Ghosts and the kept-in-the-live-world use the same drawing in pencil only. `window.__art` exposes the draw functions for a character sheet.
+
+## New mechanics (pages 7-9, 11-13, 15-17)
+
+From the design doc "Long exposure: story, mechanics and levels". Each is a per-level lens in `develop()`:
+
+- **Mirror** (`mirror: true`): a daguerreotype is reversed left to right. Inside a photo the world is flipped and the boy stays where he stands on screen, so walking in the reflection and stepping out moves you across the map. The door is mirrored too.
+- **Keep yourself** (`self: true`): the camera records the boy's position every frame. If he was in the same cell in more than half of the chosen frames, a solid copy of him is in the photo; standing on that cell when you enter lifts you onto yourself.
+- **Negative** (`negative: true`): solid and empty swap. Stone is open, open air is solid, a light trail is a tunnel. The boy's own cell and the door stay open.
+- `type: 'decor'` objects (birds) give static pages a rolling camera without adding anything solid.
+- A run of frames can no longer pass "now" (engine and strip agree).
+
+`node solve.js` checks every new a-ha is needed (unreversed camera, not being kept, positive plate, 1-frame photos).
