@@ -86,3 +86,9 @@ From the design doc "Long exposure: story, mechanics and levels". Each is a per-
 - A run of frames can no longer pass "now" (engine and strip agree).
 
 `node solve.js` checks every new a-ha is needed (unreversed camera, not being kept, positive plate, 1-frame photos).
+
+## The route through Paris (treasure hunt)
+
+Aubert left the notebook for his son on purpose: "If you are reading this, I stood too long. Come and find me." Each page is a place they walked together, and each place teaches one thing the boy needs to free him. The back of each page (shown when you finish it) is the clue to the next place. Landmarks are pencil sketches in `landmarks.js`, fitted into the largest open stretch of sky on the page; only buildings standing in spring 1839 (Notre-Dame without its spire, Saint-Sulpice with one tower unfinished, the Luxor obelisk and the Arc de Triomphe, both 1836).
+
+Route: Notre-Dame, Tour Saint-Jacques (studio), Canal Saint-Martin, Boulevard du Temple, Pont Neuf, Hôtel de Ville (old home), Quai de l'Horloge (mirror-maker removes the lens prism: plates come out reversed, as real daguerreotypes do), Louvre, Pont des Arts (prism goes back on), Palais-Royal, Saint-Sulpice (portrait room, tripod), the Bourse, Concorde, Arc de Triomphe, Panthéon (Talbot's paper: negatives), Barrière d'Enfer (catacombs), Montmartre (quarry), and back to the Boulevard du Temple.

@@ -104,6 +104,7 @@
 
 <script src="engine.js"></script>
 <script src="levels.js"></script>
+<script src="landmarks.js"></script>
 <script>
 {
 'use strict';
@@ -148,7 +149,7 @@ function loadLevel(i) {
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name; $('pgTitle').textContent = L.name; $('pgNo').textContent = 'p. ' + (levelIdx + 1);
-  $('cardN').textContent = `Level ${levelIdx + 1} of ${LX_LEVELS.length}`;
+  const lmk = LX_LEVELS[levelIdx].landmark; $('cardN').textContent = `Page ${levelIdx + 1} of ${LX_LEVELS.length}` + (lmk ? ' \u00b7 ' + (lmk.caption || LX_LANDMARKS.place(lmk.id)) : '');
   $('cardT').textContent = L.name;
   showCard(LX_LEVELS[levelIdx].story || '', LX_LEVELS[levelIdx].note ? 'From your father\u2019s notebook: ' + LX_LEVELS[levelIdx].note : '', L.text || '',
     levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase());
@@ -213,7 +214,9 @@ function setState(n) {
       m += ` You used ${filmUsed} frame${filmUsed === 1 ? '' : 's'} of film.`;
       if (par != null) m += filmUsed <= par ? ' That is par. ★' : ` Par is ${par}: there is a thriftier way.`;
     }
-    m += levelIdx < LX_LEVELS.length - 1 ? ' Press N for the next level.' : ' That was the last level.';
+    m += levelIdx < LX_LEVELS.length - 1 ? ' Press N to turn the page.' : ' That was the last page.';
+    const clue = LX_LEVELS[levelIdx].clue;
+    if (clue) m = 'On the back of the page: ' + clue + ' ' + m;
     setMsg(m, 'good');
     const end = LX_LEVELS[levelIdx].ending;
     if (end) setTimeout(() => { if (wonShown) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' }); }, 1400);
@@ -552,8 +555,6 @@ function buildBackground() {
     const [c, g] = mk(), k = rng(1000 + v * 7 + levelIdx * 13); g.lineCap = 'round';
     // the city, in pencil, fading out toward the edges of the page
     const [cc, cg] = mk(); cg.lineCap = 'round';
-    blot(cg, mx, my, C * 3.2, '#8fa6cf', 0.55);
-    sPoly(cg, k, wob(Array.from({ length: 14 }, (_, i) => [mx + Math.cos(i / 14 * 6.283) * mr, my + Math.sin(i / 14 * 6.283) * mr]), C * 0.02, k), true, 0.5, lineW('pencil'), 1);
     for (const b of city) {
       const a = b.layer ? 0.3 : 0.18, w = lineW('pencil'), sk = (x, y) => [x + (H - y) * b.lean, y];
       const body = [sk(b.x, b.top), sk(b.x + b.bw, b.top), [b.x + b.bw, H + 4], [b.x, H + 4]];
@@ -567,6 +568,9 @@ function buildBackground() {
         sPoly(cg, k, rect, true, a * 0.8, w * 0.8, 1);
       }
     }
+    if (LX_LEVELS[levelIdx].landmark) LX_LANDMARKS.paintLandmark(cg, k, LX_LEVELS[levelIdx].landmark, W, H, C, { sLine, hatchIn, pathPts, lineW, PAPER, grid: { gw: L.W, gh: L.H, air: (x, y) => !L.stone[y * L.W + x] } });
+    blot(cg, mx, my, C * 3.2, '#8fa6cf', 0.55);
+    sPoly(cg, k, wob(Array.from({ length: 14 }, (_, i) => [mx + Math.cos(i / 14 * 6.283) * mr, my + Math.sin(i / 14 * 6.283) * mr]), C * 0.02, k), true, 0.5, lineW('pencil'), 1);
     cg.globalCompositeOperation = 'destination-in';
     const m = cg.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.7); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0.15)');
     cg.fillStyle = m; cg.fillRect(0, 0, W, H);
@@ -1107,6 +1111,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 loadLevel(save.level || 0);
+document.fonts && document.fonts.ready.then(() => { if (L) bgCache = buildBackground(); });
 requestAnimationFrame(loop);
 window.__lx = { get S() { return S; }, get L() { return L; }, get sel() { return sel; }, get recorded() { return [...recorded]; }, get par() { return par; }, get film() { return filmUsed; } };   // for automated play-testing
 window.__art = { setC(v) { const o = C; C = v; return o; }, setBoil(v) { boilStep = v; }, drawPlayer, drawPerson, drawKept, drawLantern };   // for art review
