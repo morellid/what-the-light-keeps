@@ -36,6 +36,7 @@
       note: '',
       text: '',
       hint: '<kbd>←</kbd> <kbd>→</kbd> walk · no jumping: walk into a block with room above it to climb · lanterns carry you',
+      tips: ["Lanterns are moving platforms: stand on one and wait for it to carry you.", "Ride the low ferry right, then step onto the lift and let it take you up.", "At the top, walk into the ledge: you climb any single step that has free space above it."],
       map: [
         '............',
         '............',
@@ -60,6 +61,7 @@
       note: '"The plate keeps every light that touches it. What it keeps, is."',
       text: 'The strip under the street holds the last frames the camera saw. Choose one, step inside it, and the rain stands still.',
       hint: '<kbd>Space</kbd> freezes this moment and puts you inside it · <kbd>Space</kbd> again steps back out · click an earlier frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to pick another moment',
+      tips: ["In the moving world the rain is just rain. On a plate it is solid.", "Walk up close to the rain and press Space: every drop in the air at that moment becomes a block.", "Pick a moment when the drops make a staircase up toward the door (Q / E try earlier frames), then climb it inside the photograph."],
       map: [
         '...........',
         '...........',
@@ -83,6 +85,7 @@
       note: '"A lantern that moves is not in one place. On the plate, it is in all of them."',
       text: 'Now you can stack several frames on one plate. Light is solid everywhere it was.',
       hint: 'Shift-click on the strip (or <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) to use several frames · fewer frames of film beat par',
+      tips: ["One frame shows each ferry in one place, so the gap stays open.", "A lantern is solid everywhere it was in any chosen frame: more frames, longer trail.", "Select a run of frames (shift-click, or Shift + ←) until the two trails join into one bridge, then walk across inside the photograph."],
       map: [
         '............',
         '............',
@@ -108,6 +111,7 @@
       note: '"Only what stands still is kept."',
       text: 'People are dark: they stay solid only where they stood for more than half of the frames.',
       hint: 'More frames erase whoever keeps moving · par is lower than you think',
+      tips: ["You will never get past him in the moving world. The camera has to remove him.", "People stay solid only where they stood in more than half of the frames: select several frames and he fades out.", "For par: one frame is enough, if it is a moment when he was already behind you. Follow him right, then look back along the strip."],
       map: [
         '##############',
         '##############',
@@ -126,6 +130,7 @@
       note: '"Light adds. People subtract. The same plate does both."',
       text: '',
       hint: 'One plate can keep the ferries and lose the crowd',
+      tips: ["Two problems at once: a hole in the bridge, and a man who will not let you by.", "More frames turn the ferries into a bridge, and the same frames make the pacing man fade.", "Select 3 frames in a row and check the preview: the bridge is whole and the man is gone. Then walk to the door."],
       map: [
         '################',
         '################',
@@ -152,6 +157,7 @@
       note: '"A plate is a door, not a home. Step out where you need to be."',
       text: 'In a photograph the lift is only a pillar of light.',
       hint: 'Space steps out of the photograph wherever you are standing in it',
+      tips: ["No single photograph reaches the door. Use the photograph for part of the way and the living city for the rest.", "Space steps you out exactly where you stand inside the photograph, even over a gap.", "Make a 2-frame photograph that bridges the first gap, walk to its far end, and step out there. Then walk to the lift and ride it up."],
       map: [
         '..............',
         '..............',
@@ -180,6 +186,7 @@
       note: '"Nothing says a plate may hold only one moment."',
       text: 'Now you can stack two separate runs of frames on the same plate.',
       hint: '<kbd>⌘</kbd>-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
+      tips: ["Too many frames and the rising lantern walls off your way.", "A plate can hold two separate moments: ⌘-click (or Tab) adds a second run.", "Ride the ferry partway, then pick two single frames: one with the ferry at the far end of the gap, and one where the lift is low, a step to stand on rather than a wall."],
       map: CEIL,
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
@@ -196,6 +203,7 @@
       note: '"Half there is not there."',
       text: '',
       hint: 'Every frame on the plate counts, from both runs',
+      tips: ["The watchman never walks, so a long exposure only makes him more solid.", "Once in a while he steps back into his box. A frame from that moment has no watchman in it.", "Ride the ferry to the far side. Then make one plate with two single frames: one while he is in his box, one with the ferry under you. Half there is not there, so he is gone."],
       map: [
         '............',
         '............',
@@ -220,6 +228,7 @@
       note: '"What it keeps, is."',
       text: '',
       hint: 'Inside a photograph, what the plate keeps is solid enough to climb',
+      tips: ["In the moving world your father and the bootblack are only reflections: you walk straight through them.", "Inside a photograph, what the plate keeps is solid. The two of them are a staircase.", "Get past the walkers first (freeze a moment when they are not in your way, walk, step out). Then freeze again beside the bootblack and climb him and your father to the ledge."],
       map: [
         '................',
         '................',
