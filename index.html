@@ -126,13 +126,13 @@ function loadLevel(i) {
   L = LX.compile(LX_LEVELS[levelIdx]);
   S = LX.initialState(L);
   history = []; phi = 1; acc = 0; prevF = S.f; deadTimer = 0; wonShown = false; filmUsed = 0;
-  recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null;
+  recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name;
   $('cardN').textContent = `Level ${levelIdx + 1} of ${LX_LEVELS.length}`;
   $('cardT').textContent = L.name;
-  showCard(LX_LEVELS[levelIdx].story || '', LX_LEVELS[levelIdx].note ? 'From Aubert\u2019s notebook: ' + LX_LEVELS[levelIdx].note : '', L.text || '',
+  showCard(LX_LEVELS[levelIdx].story || '', LX_LEVELS[levelIdx].note ? 'From your father\u2019s notebook: ' + LX_LEVELS[levelIdx].note : '', L.text || '',
     levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase());
   $('hint').innerHTML = L.hint;
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
@@ -188,7 +188,7 @@ function setState(n) {
     m += levelIdx < LX_LEVELS.length - 1 ? ' Press N for the next level.' : ' That was the last level.';
     setMsg(m, 'good');
     const end = LX_LEVELS[levelIdx].ending;
-    if (end) setTimeout(() => { if (wonShown) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Aubert' }); }, 1400);
+    if (end) setTimeout(() => { if (wonShown) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' }); }, 1400);
   }
 }
 
@@ -203,6 +203,8 @@ function update(dt) {
   pvT = Math.min(1, pvT + dt / 140);
   pv.x = lerp(pvFrom.x, S.x, ease(pvT)); pv.y = lerp(pvFrom.y, S.y, ease(pvT));
   if (pvT < 1) walkAnim += dt / 90;
+  // an unusable choice of frames must never leave the world frozen: drop it after a moment
+  if (selBadAt && !drag && performance.now() - selBadAt > 1600) { selBadAt = 0; sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; hud(); }
   if (cardOpen || S.won || S.mode !== 'live' || sel) return;   // looking through the viewfinder holds the moment
   acc += dt;
   if (acc >= TICK) {
@@ -226,7 +228,7 @@ function previewing() { return sel && !(S.mode === 'photo' && samePlate(sel, S.p
 
 // Choosing frames puts you inside their photograph at once. Film is only charged once
 // you act inside it (walk, step out, win): until then a new choice replaces it for free.
-let pending = null;          // { h: snapshot from before entering } while the photo is uncharged
+let pending = null, selBadAt = 0;   // selBadAt: when an unusable choice was made (it clears itself)          // { h: snapshot from before entering } while the photo is uncharged
 function dropPending() { if (!pending) return; const keep = sel; restore(pending.h); history.pop(); sel = keep; pending = null; }
 function commit() { if (pending) { filmUsed += LX.film(S.plate); pending = null; } }
 function applySel() {
@@ -234,11 +236,13 @@ function applySel() {
   const wasPhoto = S.mode === 'photo';
   dropPending();
   if (!sel) return hud();
+  selBadAt = performance.now();
   const bad = selProblem(); if (bad) { hud(); return setMsg(bad, 'bad'); }
-  if (S.mode === 'photo' && samePlate(sel, S.plate)) return hud();
+  if (S.mode === 'photo' && samePlate(sel, S.plate)) { selBadAt = 0; return hud(); }
   const r = LX.develop2(L, S, sel);
   if (r.error) { hud(); return setMsg(r.error, 'bad'); }
   if (r.state.dead) { hud(); return setMsg('Not that photograph: inside it you would fall.', 'bad'); }   // trying frames must never kill you
+  selBadAt = 0;
   const h = snapshot(); checkpoint(h); pending = { h };
   setState(r.state); if (!wasPhoto) flash = 0.6;
   if (S.won) commit();
@@ -344,7 +348,7 @@ function key(k, down, repeat, shift) {
     return;
   }
   if (k === ' ') return stepOut();
-  if (k === 'Escape') { dropPending(); sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; setMsg(''); hud(); return; }
+  if (k === 'Escape') { selBadAt = 0; dropPending(); sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; setMsg(''); hud(); return; }
   if (!L.allow.camera) return;
   const cur = sel && sel[active] ? sel[active] : [S.f, 1];
   if (k === 'q' || k === 'Q') return setRun(active, cur[0] - 1, cur[1]);

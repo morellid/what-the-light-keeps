@@ -10,13 +10,13 @@ Open `index.html` in a browser (no build, no server, no dependencies besides two
 
 ## Story (v4)
 
-Paris, spring 1839, the year Daguerre's process is announced. The master daguerreotypist Aubert has been missing for three nights. You are his apprentice, and you find his camera: its silvered plate keeps every light that touches it, and what it keeps, is. Each level opens with a line from Aubert's notebook that names the rule you are about to learn. In the last level you find Aubert himself: he stood still on the boulevard so long that the plate kept him. In the moving world he is only a silver reflection; inside a photograph he is solid, and you climb him to the door.
+Paris, spring 1839, the year Daguerre's process is announced. The master daguerreotypist Aubert has been missing for three nights. You are his son and apprentice, and you find his camera: its silvered plate keeps every light that touches it, and what it keeps, is. Each level opens with a line from Aubert's notebook that names the rule you are about to learn. Between the formulas, the notebook slowly turns personal: a father who kept every moment but his own. In the last level you find him: he stood still on the boulevard so long that the plate kept him. In the moving world he is only a silver reflection; inside a photograph he is solid, and you climb him to the door.
 
 ## How it plays
 
 It starts as an ordinary platformer: a night street, time runs on its own, lanterns are moving platforms that carry you, people push you out of their way. Level 1 has no camera.
 
-From level 2 you carry Aubert's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
+From level 2 you carry your father's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
 
 - Click a frame (or `Q` / `E`) and you are inside its photograph at once: time stops and the picture is the world (sepia, film grain; you stay in colour). Changing the frames changes the photograph around you; film is only charged once you move inside it, step out, or win.
 - Drag across frames (or `W` / `S`) to stack several frames on one plate. Shift-click or `Tab` adds a second, separate run (level 7 on).
