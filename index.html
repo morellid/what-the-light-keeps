@@ -429,7 +429,7 @@ document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointe
 // watercolour appears only where there is light (lanterns, windows, the door) and on the boy's scarf.
 function rng(seed) { seed = (Math.abs(seed | 0) % 2147483646) + 1; return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-const PAPER = '#efe6d1', INK = '#2a211c', BOIL_MS = 95, NV = 6;
+const PAPER = '#efe6d1', INK = '#2a211c', BOIL_MS = 125, NV = 6;
 let boilStep = 0;
 const K = n => rng(boilStep * 7919 + n * 104729 + 17);
 // A closed shape is never a polygon: its outline is a smooth curve through jittered points.
@@ -463,9 +463,9 @@ function sLine(g, k, x0, y0, x1, y1, a, w, rgb = '48,44,52') {
   }
   const ux = (x1 - x0) / L0, uy = (y1 - y0) / L0, nx = -uy, ny = ux, ov = Math.min(C * 0.1, L0 * 0.12);
   const ax = x0 - ux * ov * (k() - 0.15), ay = y0 - uy * ov * (k() - 0.15), bx = x1 + ux * ov * (k() - 0.15), by = y1 + uy * ov * (k() - 0.15);
-  const bowMax = Math.min(C * 0.09, L0 * 0.08), b1 = (k() - 0.5) * 2 * bowMax, b2 = (k() < 0.7 ? b1 : -b1) * (0.5 + k() * 0.6);
+  const bowMax = Math.min(C * 0.07, L0 * 0.065), b1 = (k() - 0.5) * 2 * bowMax, b2 = (k() < 0.7 ? b1 : -b1) * (0.5 + k() * 0.6);
   const c1x = ax + (bx - ax) / 3 + nx * b1, c1y = ay + (by - ay) / 3 + ny * b1, c2x = ax + (bx - ax) * 2 / 3 + nx * b2, c2y = ay + (by - ay) * 2 / 3 + ny * b2;
-  const N = Math.max(8, Math.min(48, Math.round(L0 / (C * 0.07)))), ph = k() * 6.28, fq = 1 + k() * 2.5, tr = C * 0.01;
+  const N = Math.max(8, Math.min(48, Math.round(L0 / (C * 0.07)))), ph = k() * 6.28, fq = 1 + k() * 2.5, tr = C * 0.008;
   const p0 = k() * 0.5, p1 = 0.75 + k() * 0.5, lift = 0.15 + k() * 0.25;
   const L = [], R = [];
   for (let i = 0; i <= N; i++) {
@@ -617,59 +617,275 @@ function drawStones(g, k) {
 }
 
 // ---- things in the world ----
+// A lamplighter's lantern hanging from its carrying bar (the bar is what you stand on).
 function drawLantern(g, cx, cy, alpha, time, id = 0) {
-  const k = K(11 + id), x = cx * C, y = cy * C, flick = 0.82 + 0.18 * Math.sin(time / 90 + cx * 3);
+  const x = cx * C, y = cy * C, flick = 0.82 + 0.18 * Math.sin(time / 90 + cx * 3);
   g.save(); g.globalAlpha = alpha;
-  blot(g, x + C / 2, y + C / 2, C * 1.6, '#f2b84a', 0.55 * flick);
-  const bar = [[x + C * 0.04, y + C * 0.04], [x + C * 0.96, y + C * 0.04], [x + C * 0.96, y + C * 0.16], [x + C * 0.04, y + C * 0.16]];
-  void bar; sLine(g, k, x + C * 0.06, y + C * 0.1, x + C * 0.94, y + C * 0.1, 1, C * 0.13, '42,33,28');
-  const body = [[x + C * 0.2, y + C * 0.2], [x + C * 0.8, y + C * 0.2], [x + C * 0.84, y + C * 0.5], [x + C * 0.78, y + C * 0.82], [x + C * 0.22, y + C * 0.82], [x + C * 0.16, y + C * 0.5]];
-  g.fillStyle = `rgba(246,200,96,${0.85 * flick})`; pathPts(g, wob(body, C * 0.04, k)); g.fill();
-  sPoly(g, k, body, true, 0.9, lineW('ink'), 1, '42,33,28');
-  for (let i = 1; i < 3; i++) sLine(g, k, x + C * 0.2, y + C * (0.2 + 0.2 * i), x + C * 0.8, y + C * (0.2 + 0.2 * i), 0.55, lineW('pencil'), '90,60,20');
-  sLine(g, k, x + C * 0.32, y + C * 0.88, x + C * 0.68, y + C * 0.88, 0.9, lineW('ink') * 1.3, '42,33,28');
+  blot(g, x + C / 2, y + C * 0.55, C * 1.6, '#f2b84a', 0.55 * flick);
+  FG = { g, k: K(11 + id), ghost: false, j: 0.4 };
+  g.translate(x, y); g.scale(C / U, C / U); g.lineCap = 'round';
+  ln([[3, 9], [30, 7.5], [70, 7.5], [97, 9.5]], 2.6);                        // the bar
+  for (const bx of [8, 92]) fl(circ(bx, 8.5, 2.2), '#1a1412');
+  ln([[30, 9], [36, 16], [40, 22]], 0.6); ln([[70, 9], [64, 16], [60, 22]], 0.6);
+  fl(circ(50, 18, 2.8), '#241c18');                                          // finial
+  const roof = [[29, 31], [36, 24], [50, 20], [64, 24], [71, 31], [50, 29]]; fl(roof, '#2a221e'); ln(roof, 0.8, 1, true);
+  const glass = [[32, 31], [68, 31], [64, 76], [36, 76]];
+  fl(glass, `rgba(250,206,104,${0.9 * flick})`); ln(glass, 0.9, 1, true);
+  pn([[50, 31], [50, 76]], 0.8, 1.6, '60,40,20'); pn([[34, 52], [66, 52]], 0.55, 1.2, '90,60,20');
+  const fx = 50 + Math.sin(time / 130) * 1.2, flame = [[fx, 50 - 8 * flick], [fx + 4, 59], [fx, 63], [fx - 4, 59]];
+  fl(flame, '#fff3c4'); fl(circ(fx, 60, 2, 2.6, 7), '#e8902c');
+  pn([[38, 36], [39.5, 46]], 0.7, 1.6, '255,248,225'); pn([[60, 36], [59, 44]], 0.5, 1.4, '255,248,225');
+  const base = [[34, 76], [66, 76], [60, 85], [40, 85]]; fl(base, '#2a221e'); ln(base, 0.8, 1, true);
+  ln([[50, 86], [50, 92]], 0.7);
   g.restore();
 }
-// a figure as a polygon in cell units: coat, head, hat; legs drawn as strokes
-function figurePts(x, feet, h, kind) {
-  const u = C, top = feet - h * u;
-  const coat = [[x - u * 0.26, feet - u * 0.42], [x - u * 0.2, top + u * 0.56], [x - u * 0.08, top + u * 0.5], [x + u * 0.08, top + u * 0.5], [x + u * 0.2, top + u * 0.56], [x + u * 0.28, feet - u * 0.42]];
-  const head = Array.from({ length: 9 }, (_, i) => [x + Math.cos(i / 9 * 6.283) * u * 0.14, top + u * 0.38 + Math.sin(i / 9 * 6.283) * u * 0.15]);
-  const hat = kind === 'sentry' || kind === 'guard'
-    ? [[x - u * 0.16, top + u * 0.3], [x - u * 0.15, top + u * 0.08], [x + u * 0.15, top + u * 0.08], [x + u * 0.16, top + u * 0.3]]
-    : [[x - u * 0.23, top + u * 0.29], [x - u * 0.12, top + u * 0.27], [x - u * 0.12, top + u * 0.02], [x + u * 0.12, top + u * 0.02], [x + u * 0.12, top + u * 0.27], [x + u * 0.23, top + u * 0.29], [x + u * 0.23, top + u * 0.32], [x - u * 0.23, top + u * 0.32]];
-  return { coat, head, hat };
+// The door at the end of each page: a stone arch, a planked door, a lit fanlight.
+function drawDoor(g, time) {
+  if (!L.goal) return;
+  const [gx, gy] = L.goal, x = gx * C, y = gy * C;
+  blot(g, x + C / 2, y + C * 0.55, C * 1.3, '#f2a948', 0.5 + 0.05 * Math.sin(time / 400));
+  g.save(); FG = { g, k: K(5), ghost: false, j: 0.45 };
+  g.translate(x, y); g.scale(C / U, C / U); g.lineCap = 'round';
+  const arc = (r, cy0, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI + i / n * Math.PI; return [50 + Math.cos(a) * r, cy0 + Math.sin(a) * r]; });
+  const outer = [[10, 100]].concat(arc(40, 44), [[90, 100]]), inner = [[18, 100]].concat(arc(32, 44), [[82, 100]]);
+  fl(outer.concat(inner.slice().reverse()), 'rgba(190,168,138,0.75)');
+  for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI; pn([[50 + Math.cos(a) * 32, 44 + Math.sin(a) * 32], [50 + Math.cos(a) * 40, 44 + Math.sin(a) * 40]], 0.6); }
+  for (const yy of [58, 72, 86]) { pn([[10, yy], [18, yy]], 0.55); pn([[82, yy], [90, yy]], 0.55); }
+  fl(inner, '#b9733a');
+  const fan = arc(32, 44).concat([[82, 46], [18, 46]]); fl(fan, '#ffd57e');
+  for (let i = 1; i < 6; i++) { const a = Math.PI + i / 6 * Math.PI; pn([[50, 45], [50 + Math.cos(a) * 31, 44 + Math.sin(a) * 31]], 0.75, 1.3, '70,45,20'); }
+  ln([[18, 46.5], [82, 46.5]], 0.8);
+  g.save(); shapePath(g, inner); g.clip();
+  for (const px of [26, 34, 42, 50, 58, 66, 74]) pn([[px, 48], [px + 0.5, 99]], 0.55, 1.1, '80,45,20');
+  g.restore();
+  ln([[50, 47], [50, 99]], 0.7);
+  for (const hy of [58, 88]) { ln([[19, hy], [33, hy + 0.5]], 1.2); ln([[81, hy], [67, hy + 0.5]], 1.2); }
+  ln(circ(57, 72, 3, 3.4, 8), 0.6, 1, true); fl(circ(57, 68.5, 1.4), '#1a1412');
+  ln(outer, 1.1); ln(inner, 0.6);
+  ln([[4, 99.5], [50, 98.5], [96, 99.5]], 1.4);
+  g.restore();
+}
+
+// ---- figures and key objects: drawn like an illustrator would, over a posed skeleton ----
+// Local units: one cell = 100, feet at y = 0, facing +x. Solid things get a wash, hatched shadow and an inked
+// contour; things you can pass through get the same drawing in pencil only.
+const U = 100, FW = { ink: 3.0, pen: 1.4 };
+let FG = null;
+function ribbon(g, P, style, w, k, taper = true) {
+  const n = P.length; if (n < 2) return; const A = [], B = [], lift = 0.14 + k() * 0.18;
+  for (let i = 0; i < n; i++) {
+    const p = P[Math.max(0, i - 1)], q = P[Math.min(n - 1, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], dl = Math.hypot(dx, dy) || 1, mx = -dy / dl, my = dx / dl, t = i / (n - 1);
+    const tp = taper ? Math.max(0.18, Math.pow(Math.max(0, Math.min(1, t / lift, (1 - t) / lift)), 0.6)) : 1, hw = w * 0.5 * tp * (0.9 + k() * 0.2);
+    A.push([P[i][0] + mx * hw, P[i][1] + my * hw]); B.push([P[i][0] - mx * hw, P[i][1] - my * hw]);
+  }
+  g.fillStyle = style; g.beginPath(); g.moveTo(A[0][0], A[0][1]);
+  for (let i = 1; i < n; i++) g.lineTo(A[i][0], A[i][1]);
+  for (let i = n - 1; i >= 0; i--) g.lineTo(B[i][0], B[i][1]);
+  g.closePath(); g.fill();
+}
+function crm(P, closed = false, seg = 5) {
+  const n = P.length, out = [];
+  if (n < 3) { for (let i = 0; i < n - 1; i++) for (let s = 0; s < seg; s++) { const t = s / seg; out.push([P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t]); } if (n) out.push(P[n - 1]); return out; }
+  const at = i => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))], last = closed ? n : n - 1;
+  for (let i = 0; i < last; i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    for (let s = 0; s < seg; s++) {
+      const t = s / seg, t2 = t * t, t3 = t2 * t, f = c => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3);
+      out.push([f(0), f(1)]);
+    }
+  }
+  if (!closed) out.push(P[n - 1]); return out;
+}
+const jit = (P, k, j) => P.map(([x, y]) => [x + (k() - 0.5) * 2 * j, y + (k() - 0.5) * 2 * j]);
+const circ = (cx, cy, rx, ry = rx, n = 10) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * 6.283) * rx, cy + Math.sin(i / n * 6.283) * ry]);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+function offsetP(P, d) { return P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * d, p[1] + dx / l * d]; }); }
+function shapePath(g, P) { const Q = crm(P, true); g.beginPath(); Q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+// fill (solid only), ink contour (pencil in ghosts), pencil detail, hatching (solid only)
+function fl(P, col) { if (FG.ghost) return; shapePath(FG.g, jit(P, FG.k, FG.j)); FG.g.fillStyle = col; FG.g.fill(); }
+function ln(P, w = 1, a = 1, closed = false) {
+  let Q = jit(P, FG.k, FG.j); if (closed) Q = Q.concat([Q[0], Q[1]]);
+  ribbon(FG.g, crm(Q), FG.ghost ? `rgba(70,64,72,${0.6 * a})` : `rgba(36,28,24,${0.92 * a})`, FG.ghost ? FW.pen * 1.15 : FW.ink * w, FG.k);
+}
+function pn(P, a = 0.6, w = 1, rgb = '60,52,50') { if (FG.ghost && a < 0.45) return; ribbon(FG.g, crm(jit(P, FG.k, FG.j * 0.6)), `rgba(${FG.ghost ? '70,64,72' : rgb},${a * (FG.ghost ? 0.75 : 1)})`, FW.pen * w, FG.k); }
+function hatch(clipP, x0, y0, x1, y1, gap = 3.5, a = 0.5, slope = 0.7) {
+  if (FG.ghost) return; const { g, k } = FG; g.save(); shapePath(g, clipP); g.clip();
+  const h = y1 - y0; for (let t = x0 - h * slope; t < x1; t += gap * (0.8 + k() * 0.4)) ribbon(g, crm([[t, y1], [t + h * slope * 0.5 + (k() - 0.5) * 1.5, (y0 + y1) / 2], [t + h * slope, y0]]), `rgba(30,22,20,${a})`, FW.pen * 0.85, k);
+  g.restore();
+}
+function limb(P, w, col, shade) {
+  if (!FG.ghost) ribbon(FG.g, crm(jit(P, FG.k, FG.j * 0.5)), col, w, FG.k, false);
+  ln(offsetP(P, w * 0.5), 0.8); if (shade !== false) pn(offsetP(P, -w * 0.45), FG.ghost ? 0.6 : 0.8, 1.1, '36,28,24');
+}
+function withFig(g, x, feet, dir, sc, fn) { g.save(); g.translate(x, feet); g.scale(dir * C / U * sc, C / U * sc); g.lineCap = 'round'; fn(); g.restore(); }
+
+// the walk: a posed skeleton. P: thigh, shin, torso, head, upper, fore
+function rig(step, P) {
+  const sw = Math.sin(step) * 0.3, legs = [];
+  for (const s of [-1, 1]) {
+    const a = s * sw, b = a - (a < 0 ? -a * 1.1 + 0.08 : 0.05);
+    legs.push({ knee: [Math.sin(a) * P.thigh, Math.cos(a) * P.thigh], foot: [Math.sin(a) * P.thigh + Math.sin(b) * P.shin, Math.cos(a) * P.thigh + Math.cos(b) * P.shin] });
+  }
+  const hipH = Math.max(legs[0].foot[1], legs[1].foot[1]), hip = [0, -hipH];
+  for (const l of legs) { l.knee = [l.knee[0], l.knee[1] - hipH]; l.foot = [l.foot[0], l.foot[1] - hipH]; }
+  const lean = P.lean ?? 0.05, neck = [Math.sin(lean) * P.torso, -hipH - P.torso], head = [neck[0] + 2 + (P.headF || 0), neck[1] - P.head * 1.2 + (P.bow || 0)];
+  const sh = [neck[0] - 1, neck[1] + P.head * 0.5], arms = [];
+  for (const s of [-1, 1]) { const a = -s * sw * 0.8, e = [sh[0] + Math.sin(a) * P.upper, sh[1] + Math.cos(a) * P.upper], fa = a + 0.3 + Math.max(0, a) * 0.6; arms.push({ elbow: e, hand: [e[0] + Math.sin(fa) * P.fore, e[1] + Math.cos(fa) * P.fore] }); }
+  return { hip, legs, neck, head, sh, arms, step };
+}
+function shoe(f, col = '#1f1814') { const P = [[f[0] - 4, f[1] - 4], [f[0] + 6, f[1] - 5], [f[0] + 11, f[1] - 2], [f[0] + 11, f[1]], [f[0] - 5, f[1]]]; fl(P, col); ln(P, 0.7, 1, true); }
+function leg(R, i, col, w) { const l = R.legs[i]; limb([add(R.hip, [i ? 1 : -2, 0]), l.knee, add(l.foot, [0, -3])], w, col); shoe(l.foot); }
+
+// a head in profile, r = radius (11 for an adult)
+function head(c, r, o = {}) {
+  const s = r / 11, P = (pts) => pts.map(([x, y]) => [c[0] + x * s, c[1] + y * s]);
+  const face = P([[-11, -1], [-10, -9], [-4, -13], [4, -12], [9, -7], [10.5, -2], [13.5, 1.5], [10.5, 3.5], [11, 6], [9, 7.5], [8, 10.5], [3, 12], [-3, 9.5], [-8, 6]]);
+  fl(face, '#efe0c9');
+  if (o.hair) fl(P([[-11, -1], [-10, -9], [-4, -12.5], [1, -12], [-5, -6], [-6, 2], [-9, 5]]), o.hair);
+  ln(face, 0.7, 1, true);
+  pn(P([[5, -2.6], [7.6, -2.2]]), 0.95, 1.4, '30,24,22');           // eye
+  pn(P([[3.8, -5.4], [8.2, -5]]), 0.7);                              // brow
+  pn(P([[-1.5, -2.5], [-3.8, 0.5], [-1.8, 3.6]]), 0.6);              // ear
+  pn(P([[8.2, 6.6], [10.2, 6.3]]), 0.6);                             // mouth
+  if (o.whiskers) for (let i = 0; i < 4; i++) pn(P([[-0.5 + i * 0.9, 3.5], [0.5 + i * 1.1, 9]]), 0.55);
+  if (o.cheek && !FG.ghost) blot(FG.g, c[0] + 4 * s, c[1] + 3 * s, 5 * s, '#e07a60', 0.35);
+}
+function topHat(c, r) {
+  const s = r / 11, P = (pts) => pts.map(([x, y]) => [c[0] + x * s, c[1] + y * s]);
+  const crown = P([[-9, -9], [-10.5, -31], [10.5, -32], [9.5, -9]]);
+  fl(crown, '#221b18'); ln(crown, 0.9, 1, true);
+  pn(P([[-9, -13], [9.6, -13.5]]), 0.8, 1.6, '70,58,50');              // band
+  ln(P([[-17, -6.5], [-8, -10.5], [8, -10.5], [17, -8]]), 1.4);         // brim
+  if (!FG.ghost) pn(P([[-5, -28], [-4.2, -16]]), 0.45, 1.6, '240,230,210');
+}
+function cap(c, r, col = '#2a221e') {
+  const s = r / 11, P = (pts) => pts.map(([x, y]) => [c[0] + x * s, c[1] + y * s]);
+  const crown = P([[-12, -5], [-10, -13], [1, -15.5], [10, -11], [11, -7], [-4, -5.5]]);
+  fl(crown, col); ln(crown, 0.8, 1, true); ln(P([[7, -7.5], [13, -6.5], [18, -4.5]]), 1.3);
+  pn(P([[-6, -12], [2, -8]]), 0.5);
+}
+
+// passers-by: a gentleman, a woman with a basket, a workman with a sack
+function gent(R, o) {
+  const [hx, hy] = R.hip, [nx, ny] = R.neck, a0 = R.arms[0], a1 = R.arms[1], sw = Math.sin(R.step);
+  if (!o.behind) limb([R.sh, a0.elbow, a0.hand], 9, o.coatD);
+  leg(R, 0, o.trouD, 11); leg(R, 1, o.trou, 11);
+  const tail = o.long ? 74 : 46, front = o.long ? 70 : 24;
+  const coat = [[nx - 6, ny + 1], [nx - 12, ny + 10], [hx - 11, hy - 12], [hx - 12, hy + 8], [hx - 15 - Math.abs(sw) * 4, hy + tail], [hx - 2, hy + tail + 3], [hx + 11 + sw * 2, hy + front], [hx + 10, hy - 4], [nx + 12, ny + 22], [nx + 9, ny + 6], [nx + 3, ny + 1]];
+  fl(coat, o.coat); hatch(coat, hx - 22, ny, hx - 1, hy + tail + 4, 3.2, 0.5); ln(coat, 1, 1, true);
+  pn([[nx + 4, ny + 2], [nx + 10, ny + 15], [nx + 6, ny + 21], [hx + 9, hy - 8]], 0.75);
+  if (o.belt) { ln([[hx - 12, hy - 8], [hx + 11, hy - 6]], 1.5); fl(circ(hx + 4, hy - 7, 2.6), '#c99a48'); }
+  else pn([[hx - 11, hy - 6], [hx + 10, hy - 5]], 0.5);
+  for (const y of [hy - 22, hy - 12]) fl(circ(hx + 8, y, 1.4), '#1a1412');
+  fl([[nx + 2, ny - 2], [nx + 9, ny + 1], [nx + 6, ny + 6]], '#f3ead8'); fl(circ(nx + 7, ny + 5, 2.6, 3.4, 7), '#1c1614');   // collar, cravat
+  if (o.behind) limb([R.sh, add(R.sh, [-8, 24]), [hx - 12, hy - 2]], 9, o.coat);
+  else { limb([R.sh, a1.elbow, a1.hand], 9, o.coat); fl(circ(a1.hand[0] + 1, a1.hand[1] + 1, 3.6), '#e8d6bd'); ln(circ(a1.hand[0] + 1, a1.hand[1] + 1, 3.6, 3.6, 7), 0.5, 1, true); }
+  if (o.cane) ln([add(a1.hand, [1, 0]), [a1.hand[0] + 6 + sw * 4, -45], [a1.hand[0] + 9 + sw * 8, 0]], 0.8);
+  if (o.pike) { const px = a1.hand[0] + 2; ln([[px, 2], [px - 0.5, -120], [px, -232]], 0.9); const tip = [[px, -258], [px + 5, -240], [px + 9, -230], [px, -233], [px - 5, -240]]; fl(tip, '#3c3836'); ln(tip, 0.7, 1, true); }
+  head(R.head, 11, { whiskers: !o.noWhisk, hair: '#3a2e28' });
+  if (o.hat === 'top') topHat(R.head, 11);
+  else if (o.hat === 'shako') {
+    const c = R.head, crown = [[c[0] - 9, c[1] - 8], [c[0] - 8, c[1] - 30], [c[0] + 9, c[1] - 31], [c[0] + 10, c[1] - 8]];
+    fl(crown, '#232a34'); ln(crown, 0.9, 1, true); ln([[c[0] + 8, c[1] - 8], [c[0] + 18, c[1] - 5]], 1.3); fl(circ(c[0] + 2, c[1] - 20, 3), '#c99a48');
+    pn([[c[0] - 1, c[1] - 31], [c[0] - 2, c[1] - 40], [c[0] + 1, c[1] - 44]], 0.9, 2.2, '120,40,30');
+  }
+}
+function woman(R) {
+  const [hx, hy] = R.hip, [nx, ny] = R.neck, sw = Math.sin(R.step) * 3, a1 = R.arms[1];
+  for (const i of [0, 1]) if (R.legs[i].foot[0] > 6) shoe(R.legs[i].foot, '#2a1f1c');
+  const skirt = [[hx - 9, hy - 10], [hx - 16, hy + 30], [hx - 23 + sw, -1], [hx - 8 + sw, 1.5], [hx + 6 + sw, -0.5], [hx + 21 + sw, 1], [hx + 14, hy + 30], [hx + 8, hy - 10]];
+  fl(skirt, '#5b3f4a'); hatch(skirt, hx - 26, hy, hx - 4, 2, 3.4, 0.5, 0.5); ln(skirt, 1, 1, true);
+  for (const dx of [-10, -2, 7]) pn([[hx + dx * 0.4, hy - 6], [hx + dx + sw * 0.6, hy + 40], [hx + dx * 1.2 + sw, -3]], 0.55);
+  pn([[hx - 23 + sw, -4], [hx - 12 + sw, -2], [hx - 2 + sw, -5], [hx + 10 + sw, -2], [hx + 20 + sw, -4]], 0.6);   // hem frill
+  const body = [[nx - 6, ny + 2], [nx - 10, ny + 14], [hx - 8, hy - 8], [hx + 8, hy - 8], [nx + 11, ny + 18], [nx + 6, ny + 2]];
+  fl(body, '#4d3540'); ln(body, 0.9, 1, true);
+  const shawl = [[nx - 12, ny + 4], [nx + 10, ny + 6], [nx + 6, ny + 20], [hx - 6, hy - 14], [nx - 14, ny + 22]];
+  fl(shawl, '#8a6a52'); hatch(shawl, nx - 18, ny, nx + 12, hy - 10, 3, 0.35, -0.6); ln(shawl, 0.8, 1, true);
+  for (let i = 0; i < 6; i++) pn([[nx - 13 + i * 1.5, ny + 22 - i * 1.4], [nx - 14 + i * 1.5, ny + 27 - i * 1.4]], 0.6);
+  const hand = [hx + 12, hy - 18]; limb([R.sh, [R.sh[0] + 3, R.sh[1] + 22], hand], 8, '#4d3540');
+  const basket = [[hand[0] - 2, hand[1] + 2], [hand[0] + 18, hand[1] + 2], [hand[0] + 15, hand[1] + 16], [hand[0] + 1, hand[1] + 16]];
+  fl(basket, '#b48a52'); hatch(basket, hand[0] - 4, hand[1], hand[0] + 20, hand[1] + 18, 2.6, 0.45, -0.8); ln(basket, 0.8, 1, true);
+  ln([[hand[0] + 1, hand[1] + 2], [hand[0] + 8, hand[1] - 9], [hand[0] + 16, hand[1] + 2]], 0.6);
+  fl(circ(hand[0] + 6, hand[1] + 1, 3.6, 2.4, 7), '#7a9a5a');     // greens in the basket
+  head(R.head, 10.5, { cheek: true });
+  const c = R.head, bon = [[c[0] - 12, c[1] + 4], [c[0] - 13, c[1] - 8], [c[0] - 5, c[1] - 15], [c[0] + 7, c[1] - 15], [c[0] + 16, c[1] - 7], [c[0] + 17, c[1] + 3], [c[0] + 12, c[1] + 2], [c[0] + 9, c[1] - 7], [c[0] - 1, c[1] - 9], [c[0] - 7, c[1] + 3]];
+  fl(bon, '#ddcaa4'); hatch(bon, c[0] - 14, c[1] - 16, c[0], c[1] + 5, 2.4, 0.35); ln(bon, 0.8, 1, true);
+  pn([[c[0] - 4, c[1] + 4], [c[0] + 2, c[1] + 12], [c[0] + 5, c[1] + 16]], 0.8, 1.6, '140,50,50');   // bonnet ribbon
+}
+function worker(R) {
+  const [hx, hy] = R.hip, [nx, ny] = R.neck, a0 = R.arms[0], a1 = R.arms[1];
+  limb([R.sh, a0.elbow, a0.hand], 10, '#3a4656');
+  leg(R, 0, '#5a4c40', 12); leg(R, 1, '#6e5e4e', 12);
+  const smock = [[nx - 7, ny + 1], [nx - 13, ny + 12], [hx - 14, hy + 4], [hx - 16, hy + 22], [hx + 1, hy + 25], [hx + 15, hy + 20], [hx + 13, hy - 2], [nx + 12, ny + 18], [nx + 7, ny + 1]];
+  fl(smock, '#4f6078'); hatch(smock, hx - 20, ny, hx - 2, hy + 26, 3.2, 0.5); ln(smock, 1, 1, true);
+  for (const dx of [-8, 0, 8]) pn([[nx + dx * 0.3, ny + 8], [hx + dx, hy + 22]], 0.5);
+  const sack = [[nx - 20, ny - 6], [nx - 6, ny - 10], [nx + 8, ny - 4], [nx + 6, ny + 8], [nx - 10, ny + 10], [nx - 24, ny + 4]];
+  fl(sack, '#c2a77c'); hatch(sack, nx - 26, ny - 12, nx + 10, ny + 12, 2.8, 0.4, -0.5); ln(sack, 0.9, 1, true);
+  pn([[nx - 14, ny - 6], [nx - 12, ny + 6]], 0.6); pn([[nx + 3, ny - 5], [nx + 2, ny + 6]], 0.5);
+  limb([R.sh, add(R.sh, [8, 10]), [nx + 6, ny - 6]], 9, '#4f6078');
+  head(R.head, 11, { whiskers: true }); cap(R.head, 11);
 }
 function drawPerson(g, cx, cy, h, dir, step, alpha, kind, pencil, id = 0) {
-  const k = K(31 + id), x = cx * C + C / 2, feet = (cy + 1) * C, sw = Math.sin(step) * C * 0.14;
-  const { coat, head, hat } = figurePts(x, feet, h, kind);
-  g.save(); g.globalAlpha = alpha; g.lineCap = 'round';
-  if (pencil) {
-    for (const p of [coat, head, hat]) sPoly(g, k, p, true, 0.6, lineW('pencil'), 2);
-    sLine(g, k, x - C * 0.08, feet - C * 0.42, x - C * 0.08 + sw, feet, 0.6, lineW('pencil')); sLine(g, k, x + C * 0.08, feet - C * 0.42, x + C * 0.08 - sw, feet, 0.6, lineW('pencil'));
-  } else {
-    sLine(g, k, x - C * 0.06, feet - C * 0.45, x - C * 0.06 + sw, feet - C * 0.02, 1, C * 0.12, '36,28,24'); sLine(g, k, x + C * 0.06, feet - C * 0.45, x + C * 0.06 - sw, feet - C * 0.02, 1, C * 0.12, '36,28,24');
-    for (const p of [coat, head, hat]) inkFill(g, k, p, '#241c18', C * 0.035);
-    sPoly(g, k, coat, true, 0.5, lineW('pencil'), 1);       // a pencil ghost of the construction lines
-    sLine(g, k, x + dir * C * 0.18, top0(feet, h) + C * 0.6, x + dir * C * 0.24, feet - C * 0.5, 0.45, lineW('pencil'), '120,100,80');   // a lighter edge
-  }
-  if (kind === 'sentry') sLine(g, k, x + C * 0.34, feet, x + C * 0.32, feet - h * C + C * 0.05, pencil ? 0.6 : 0.95, pencil ? lineW('pencil') : lineW('ink'), '42,33,28');
+  const who = id % 1000, x = (cx + 0.5) * C, feet = (cy + 1) * C;
+  g.save(); g.globalAlpha = alpha;
+  FG = { g, k: K(31 + id), ghost: pencil, j: 0.55 };
+  if (kind === 'sentry') withFig(g, x, feet, dir, 1.22, () => gent(rig(step, { thigh: 45, shin: 46, torso: 58, head: 11, upper: 30, fore: 26 }), { coat: '#3f4a5a', coatD: '#2e3744', trou: '#4a4744', trouD: '#3a3734', long: true, belt: true, hat: 'shako', pike: true }));
+  else if (kind === 'kept') withFig(g, x, feet, -1, 1, () => gent(rig(0, { thigh: 46, shin: 47, torso: 60, head: 11, upper: 30, fore: 26, bow: 2, lean: 0.02 }), { coat: '#5a514b', coatD: '#463e39', trou: '#57504a', trouD: '#47403b', long: true, behind: true, hat: 'top', noWhisk: false }));
+  else withFig(g, x, feet, dir, 1, () => {
+    const R = rig(step, { thigh: 44, shin: 45, torso: 57, head: 11, upper: 29, fore: 26 });
+    if (who % 3 === 1) woman(R); else if (who % 3 === 2) worker(R);
+    else gent(R, { coat: '#4a403c', coatD: '#3a322f', trou: '#6b6058', trouD: '#585049', hat: 'top', cane: true });
+  });
   g.restore();
 }
-const top0 = (feet, h) => feet - h * C;
 
 // Figures the plate has kept. In the moving world: pencil only (you walk through them). On a plate: inked.
 function drawKept(g, cx, cy, h, alpha, time, solid, id = 0) {
   if (h > 1) return drawPerson(g, cx, cy, h, 1, 0, alpha, 'kept', !solid, 50 + id);
-  const k = K(61 + id), x = cx * C + C / 2, feet = (cy + 1) * C;
-  const box = [[x + C * 0.08, feet - C * 0.3], [x + C * 0.48, feet - C * 0.3], [x + C * 0.48, feet], [x + C * 0.08, feet]];
-  const body = [[x - C * 0.38, feet], [x - C * 0.36, feet - C * 0.4], [x - C * 0.26, feet - C * 0.66], [x - C * 0.02, feet - C * 0.72], [x + C * 0.1, feet - C * 0.5], [x + C * 0.06, feet - C * 0.3], [x + C * 0.08, feet]];
-  const head = Array.from({ length: 8 }, (_, i) => [x - C * 0.04 + Math.cos(i / 8 * 6.283) * C * 0.13, feet - C * 0.82 + Math.sin(i / 8 * 6.283) * C * 0.13]);
-  g.save(); g.globalAlpha = alpha;
-  if (solid) { for (const p of [box, body, head]) inkFill(g, k, p, '#241c18'); sLine(g, k, x, feet - C * 0.58, x + C * 0.32, feet - C * 0.44, 1, C * 0.08, '36,28,24'); }
-  else { for (const p of [box, body, head]) sPoly(g, k, p, true, 0.55, lineW('pencil'), 2); sLine(g, k, x, feet - C * 0.58, x + C * 0.32, feet - C * 0.44, 0.55, lineW('pencil')); }
+  g.save(); g.globalAlpha = alpha; FG = { g, k: K(61 + id), ghost: !solid, j: 0.5 };
+  withFig(g, (cx + 0.5) * C, (cy + 1) * C, 1, 1, () => {     // the bootblack, kneeling at his box
+    const box = [[12, -24], [40, -25], [41, 0], [12, 0]];
+    fl(box, '#8a5a34'); hatch(box, 10, -26, 42, 0, 2.6, 0.45, -0.6); ln(box, 0.9, 1, true);
+    const rest = [[20, -25], [22, -33], [34, -34], [36, -25]]; fl(rest, '#3a2a20'); ln(rest, 0.8, 1, true);
+    limb([[-30, -2], [-8, -3], [-10, -30]], 11, '#4b4038');                 // shin on the ground, thigh up
+    shoe([-34, 0]);
+    const body = [[-14, -30], [-16, -46], [-6, -60], [6, -58], [8, -44], [-2, -30]];
+    fl(body, '#5f5248'); hatch(body, -20, -62, -4, -28, 3, 0.5); ln(body, 1, 1, true);
+    limb([[0, -54], [12, -42], [22, -36]], 8, '#5f5248');
+    fl([[20, -38], [28, -40], [29, -35], [21, -33]], '#2a201a');           // the brush
+    limb([[-2, -52], [16, -40], [31, -31]], 7, '#4f443c', false);
+    head([8, -68], 9, { whiskers: true, hair: '#3a2e28' }); cap([8, -68], 9);
+  });
   g.restore();
 }
+function drawPlayer(g, x, y, dir, step, inPhoto) {
+  const cx = x * C + C / 2, feet = (y + 1) * C, t = performance.now();
+  g.save();
+  if (inPhoto) blot(g, cx, feet - C * 0.5, C * 0.75, '#e0503c', 0.35);   // he stays in colour inside the print
+  FG = { g, k: K(3), ghost: false, j: 0.35 };
+  withFig(g, cx, feet, dir, 1, () => {
+    const R = rig(step, { thigh: 21, shin: 22, torso: 28, head: 10, upper: 14, fore: 12, lean: 0.06 });
+    const [hx, hy] = R.hip, [nx, ny] = R.neck, a0 = R.arms[0];
+    limb([R.sh, a0.elbow, a0.hand], 6.5, '#5e3a28');
+    for (const i of [0, 1]) { const l = R.legs[i]; limb([add(R.hip, [i ? 1 : -1, 0]), l.knee, add(l.foot, [0, -2.5])], 7, i ? '#4a3b30' : '#3c3028'); const f = l.foot, P = [[f[0] - 3, f[1] - 3.5], [f[0] + 4, f[1] - 4], [f[0] + 7.5, f[1] - 1.5], [f[0] + 7, f[1]], [f[0] - 3.5, f[1]]]; fl(P, '#231a16'); ln(P, 0.6, 1, true); }
+    const coat = [[nx - 4, ny + 1], [nx - 8, ny + 8], [hx - 8, hy - 4], [hx - 10, hy + 12], [hx + 1, hy + 14], [hx + 10, hy + 11], [hx + 8, hy - 4], [nx + 8, ny + 12], [nx + 5, ny + 1]];
+    fl(coat, '#7a4a32'); hatch(coat, hx - 14, ny, hx - 1, hy + 15, 2.4, 0.5); ln(coat, 0.8, 1, true);
+    for (const yy of [hy - 13, hy - 6, hy + 1]) fl(circ(hx + 6.5, yy, 1), '#2a1c14');
+    pn([[nx + 6, ny + 3], [hx - 7, hy + 2]], 0.8, 1.3, '70,50,35');                 // camera strap
+    const fly = Math.sin(t / 180) * 2 + Math.sin(step) * 2;
+    const scarf = [[nx - 6, ny - 1], [nx + 6, ny - 1.5], [nx + 6.5, ny + 3.5], [nx - 6, ny + 4]];
+    fl(scarf, '#c8392c'); ln(scarf, 0.6, 1, true);
+    const tailP = [[nx - 4, ny + 2], [nx - 11, ny + 5 + fly * 0.5], [nx - 18, ny + 4 + fly], [nx - 23, ny + 7 + fly * 1.4]];
+    ribbon(g, crm(jit(tailP, FG.k, 0.3)), 'rgba(200,57,44,0.95)', 4.5, FG.k); pn(offsetP(tailP, 2.2), 0.7, 0.9, '90,20,16');
+    const cam = [[hx + 4, hy - 11], [hx + 18, hy - 12], [hx + 19, hy + 1], [hx + 5, hy + 2]];
+    fl(cam, '#8e5c30'); hatch(cam, hx + 2, hy - 13, hx + 20, hy + 3, 2.2, 0.4, -0.7); ln(cam, 0.75, 1, true);
+    const lens = circ(hx + 20.5, hy - 5, 3.2, 3.6, 8); fl(lens, '#d6a548'); ln(lens, 0.6, 1, true); fl(circ(hx + 21.5, hy - 5, 1.3), '#2a1c14');
+    limb([R.sh, [nx + 6, ny + 12], [hx + 9, hy - 12]], 6.5, '#7a4a32'); fl(circ(hx + 10, hy - 12.5, 2.6), '#ecd6bb');
+    head(R.head, 10, { cheek: true, hair: '#4a3022' }); cap(R.head, 10, '#2e2420');
+  });
+  g.restore();
+}
+
 // Rain: pencil streaks in the moving world (not solid); on a plate the frozen drops are inked, with a blue wash.
 function drawRain(g, cx, cy, alpha, frozen, id = 0) {
   const k = K(71 + id), x = cx * C, y = cy * C;
@@ -684,33 +900,6 @@ function drawRain(g, cx, cy, alpha, frozen, id = 0) {
     for (const [ox, oy, len] of streaks) sLine(g, k, x + C * ox, y + C * oy, x + C * (ox - 0.05), y + C * (oy + len), 0.55, lineW('pencil'), '70,90,130');
   }
   g.restore();
-}
-function drawPlayer(g, x, y, dir, step, inPhoto) {
-  const k = K(3), cx = x * C + C / 2, feet = (y + 1) * C, sw = Math.sin(step) * C * 0.13;
-  g.save(); g.lineCap = 'round';
-  if (inPhoto) blot(g, cx, feet - C * 0.5, C * 0.75, '#e0503c', 0.35);   // he stays in colour inside the print
-  sLine(g, k, cx - C * 0.05, feet - C * 0.32, cx - C * 0.05 + sw, feet - C * 0.02, 1, C * 0.1, '40,30,26'); sLine(g, k, cx + C * 0.05, feet - C * 0.32, cx + C * 0.05 - sw, feet - C * 0.02, 1, C * 0.1, '40,30,26');
-  const coat = [[cx - C * 0.2, feet - C * 0.28], [cx - C * 0.15, feet - C * 0.68], [cx + C * 0.15, feet - C * 0.68], [cx + C * 0.21, feet - C * 0.28]];
-  inkFill(g, k, coat, '#6a4030'); sPoly(g, k, coat, true, 0.7, lineW('pencil'), 1);
-  const scarf = [[cx - C * 0.16, feet - C * 0.72], [cx + C * 0.16, feet - C * 0.72], [cx + C * 0.16, feet - C * 0.64], [cx - dir * C * 0.06, feet - C * 0.64], [cx - dir * C * 0.1, feet - C * 0.44], [cx - dir * C * 0.18, feet - C * 0.46]];
-  g.fillStyle = 'rgba(210,58,44,0.92)'; pathPts(g, wob(scarf, C * 0.03, k)); g.fill();
-  const face = Array.from({ length: 9 }, (_, i) => [cx + Math.cos(i / 9 * 6.283) * C * 0.12, feet - C * 0.81 + Math.sin(i / 9 * 6.283) * C * 0.12]);
-  g.fillStyle = 'rgba(240,205,170,0.9)'; pathPts(g, wob(face, C * 0.02, k)); g.fill(); sPoly(g, k, face, true, 0.8, lineW('pencil'), 1);
-  const cap = [[cx - C * 0.16, feet - C * 0.88], [cx + C * 0.18 * dir + C * 0.02, feet - C * 0.88], [cx + C * 0.1, feet - C * 0.98], [cx - C * 0.1, feet - C * 0.98]];
-  inkFill(g, k, cap, '#2e2420');
-  const camX = dir > 0 ? cx + C * 0.04 : cx - C * 0.26, cam = [[camX, feet - C * 0.56], [camX + C * 0.22, feet - C * 0.56], [camX + C * 0.22, feet - C * 0.4], [camX, feet - C * 0.4]];
-  inkFill(g, k, cam, '#1e1814');
-  g.fillStyle = 'rgba(214,165,72,0.95)'; g.beginPath(); g.arc(cx + dir * C * 0.27, feet - C * 0.48, C * 0.05, 0, 7); g.fill();
-  g.restore();
-}
-function drawDoor(g, time) {
-  if (!L.goal) return;
-  const k = K(5), [gx, gy] = L.goal, x = gx * C, y = gy * C;
-  blot(g, x + C / 2, y + C * 0.6, C * 1.3, '#f2a948', 0.5 + 0.05 * Math.sin(time / 400));
-  const arch = [[x + C * 0.14, y + C]].concat(Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i / 8 * Math.PI; return [x + C / 2 + Math.cos(a) * C * 0.36, y + C * 0.3 + Math.sin(a) * C * 0.36]; }), [[x + C * 0.86, y + C]]);
-  g.fillStyle = 'rgba(246,176,80,0.85)'; pathPts(g, wob(arch, C * 0.03, k)); g.fill();
-  sPoly(g, k, arch, false, 0.95, lineW('ink'), 2, '42,33,28');
-  sLine(g, k, x + C * 0.5, y + C * 0.15, x + C * 0.5, y + C, 0.4, lineW('pencil'), '120,70,30');
 }
 function drawPaths(g) {
   const k = K(9);
@@ -783,8 +972,8 @@ function drawPhoto(g, plate, time) {
       const solid = y >= 0 && y < L.H && dev.solid[y * L.W + x] === 3;
       if (o.kind === 'rain') drawRain(g, x, y, solid ? 1 : 0.15 + 0.35 * cnt / n, solid, id * 31 + x);
       else if (o.kind === 'kept') drawKept(g, x, y, o.shape.length, 1, time, solid, id);
-      else if (solid) drawPerson(g, x, y, o.shape.length, 1, 0, 1, o.kind, false, id * 31 + x);
-      else drawPerson(g, x, y, o.shape.length, 1, 0, 0.25 + 0.4 * cnt / n, o.kind, true, id * 31 + x);   // a ghost: pencil only
+      else if (solid) drawPerson(g, x, y, o.shape.length, 1, 0, 1, o.kind, false, id + 1000 * (x + 1));
+      else drawPerson(g, x, y, o.shape.length, 1, 0, 0.25 + 0.4 * cnt / n, o.kind, true, id + 1000 * (x + 1));   // a ghost: pencil only
     }
   });
 }
@@ -880,6 +1069,7 @@ function loop(now) {
 loadLevel(save.level || 0);
 requestAnimationFrame(loop);
 window.__lx = { get S() { return S; }, get L() { return L; }, get sel() { return sel; }, get recorded() { return [...recorded]; }, get par() { return par; }, get film() { return filmUsed; } };   // for automated play-testing
+window.__art = { setC(v) { const o = C; C = v; return o; }, setBoil(v) { boilStep = v; }, drawPlayer, drawPerson, drawKept, drawLantern };   // for art review
 }
 </script>
 </body>
