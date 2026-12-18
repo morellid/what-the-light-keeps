@@ -86,8 +86,8 @@
   </div>
   <details>
     <summary>How the camera works</summary>
-    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs: the world holds still while you look through the viewfinder. Press F to step inside the photograph they make (Esc to look away). Time stops while you are inside. Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
-    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click or <kbd>Q</kbd><kbd>E</kbd> choose frames · drag or <kbd>W</kbd><kbd>S</kbd> more or fewer frames · <kbd>Tab</kbd> or shift-click second run · <kbd>Esc</kbd> clear · <kbd>F</kbd> step in · <kbd>Space</kbd> step out · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
+    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
+    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click or <kbd>Q</kbd><kbd>E</kbd> choose frames · drag or <kbd>W</kbd><kbd>S</kbd> more or fewer frames · <kbd>Tab</kbd> or shift-click second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> step out · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
   </details>
 </main>
 
@@ -126,7 +126,7 @@ function loadLevel(i) {
   L = LX.compile(LX_LEVELS[levelIdx]);
   S = LX.initialState(L);
   history = []; phi = 1; acc = 0; prevF = S.f; deadTimer = 0; wonShown = false; filmUsed = 0;
-  recorded = new Set([S.f]); sel = null; active = 0; par = null;
+  recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name;
@@ -177,7 +177,7 @@ function setState(n) {
   S = n;
   if (S.dead) { setMsg(S.why + ' Rewinding…', 'bad'); deadTimer = 900; }
   if (S.won && !wonShown) {
-    wonShown = true; save.done[L.id] = true;
+    commit(); wonShown = true; save.done[L.id] = true;
     const prev = save.best[L.id]; if (prev == null || filmUsed < prev) save.best[L.id] = filmUsed;
     persist(); dots();
     let m = 'Through the door.';
@@ -196,7 +196,7 @@ function setState(n) {
 function update(dt) {
   if (deadTimer > 0) {
     deadTimer -= dt;
-    if (deadTimer <= 0) { const h = history.pop(); if (h) restore(h); else { S = LX.initialState(L); pv = { x: S.x, y: S.y }; } setMsg('Rewound.'); }
+    if (deadTimer <= 0) { pending = null; const h = history.pop(); if (h) restore(h); else { S = LX.initialState(L); pv = { x: S.x, y: S.y }; } setMsg('Rewound.'); }
     return;
   }
   phi = Math.min(1, phi + dt / TICK);
@@ -224,17 +224,26 @@ function selProblem() {
 function samePlate(a, b) { return a && b && LX.plateKey(a) === LX.plateKey(b); }
 function previewing() { return sel && !(S.mode === 'photo' && samePlate(sel, S.plate)); }
 
-function stepIn() {
-  if (S.dead || S.won) return;
-  if (!L.allow.camera) return setMsg('You have no camera yet.');
-  const bad = selProblem(); if (bad) return setMsg(bad, 'bad');
-  if (S.mode === 'photo' && samePlate(sel, S.plate)) return setMsg('You are already inside this photograph.');
+// Choosing frames puts you inside their photograph at once. Film is only charged once
+// you act inside it (walk, step out, win): until then a new choice replaces it for free.
+let pending = null;          // { h: snapshot from before entering } while the photo is uncharged
+function dropPending() { if (!pending) return; const keep = sel; restore(pending.h); history.pop(); sel = keep; pending = null; }
+function commit() { if (pending) { filmUsed += LX.film(S.plate); pending = null; } }
+function applySel() {
+  if (S.dead || S.won || !L.allow.camera) return;
+  const wasPhoto = S.mode === 'photo';
+  dropPending();
+  if (!sel) return hud();
+  const bad = selProblem(); if (bad) { hud(); return setMsg(bad, 'bad'); }
+  if (S.mode === 'photo' && samePlate(sel, S.plate)) return hud();
   const r = LX.develop2(L, S, sel);
-  if (r.error) return setMsg(r.error, 'bad');
-  checkpoint();
-  filmUsed += LX.film(sel);
-  setState(r.state); flash = 1;
-  if (!S.won) setMsg(`Inside the photograph (${frameWord(sel)}). Time has stopped. Space steps back out.`);
+  if (r.error) { hud(); return setMsg(r.error, 'bad'); }
+  if (r.state.dead) { hud(); return setMsg('Not that photograph: inside it you would fall.', 'bad'); }   // trying frames must never kill you
+  const h = snapshot(); checkpoint(h); pending = { h };
+  setState(r.state); if (!wasPhoto) flash = 0.6;
+  if (S.won) commit();
+  if (!S.won) setMsg(`Inside the photograph (${frameWord(sel)}, ${LX.film(sel)} frame${LX.film(sel) > 1 ? 's' : ''} of film). Time has stopped. Space steps back out.`);
+  hud();
 }
 function frameWord(plate) { return plate.map(([t, E]) => E === 1 ? `frame ${t}` : `frames ${t} to ${mod(t + E - 1, L.P)}`).join(' + '); }
 
@@ -242,7 +251,7 @@ function stepOut() {
   if (S.mode !== 'photo') return;
   const r = LX.resume(L, S);
   if (r.error) return setMsg(r.error, 'bad');
-  checkpoint(); setState(r.state); prevF = S.f; phi = 1; acc = 0; sel = null;
+  commit(); checkpoint(); setState(r.state); prevF = S.f; phi = 1; acc = 0; sel = null;
   setMsg('Back in the moving world, at the moment you left it.');
 }
 
@@ -253,8 +262,7 @@ function setRun(i, t, E) {
   if (i > 0 && !L.allow.double) i = 0;
   if (i >= sel.length) { i = sel.length; }
   sel[i] = [mod(t, L.P), E]; active = i;
-  const bad = selProblem(); setMsg(bad && bad !== 'Choose frames on the strip first.' ? bad : `Preview: ${frameWord(sel)} · ${LX.film(sel)} frame${LX.film(sel) > 1 ? 's' : ''} of film. Press F to step inside.`, bad ? 'bad' : '');
-  hud();
+  applySel();
 }
 
 // ---------------- strip ----------------
@@ -326,19 +334,17 @@ function key(k, down, repeat, shift) {
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
   if (S.dead) return;
-  if (k === 'z' || k === 'Z') { const h = history.pop(); if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
+  if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
     const now = performance.now(); if (repeat && now - lastWalk < 130) return; lastWalk = now;
     const dir = (k === 'ArrowLeft' || k === 'a') ? -1 : 1;
-    if (previewing() && S.mode === 'photo') return setMsg('Press F to step into the new photograph, or Esc to keep this one.');
     const n = LX.walk(L, S, dir);
-    if (n) { checkpoint(); setState(n); } else facing = dir;
+    if (n) { commit(); checkpoint(); setState(n); } else facing = dir;
     return;
   }
-  if (k === 'f' || k === 'F' || k === 'Enter') return stepIn();
   if (k === ' ') return stepOut();
-  if (k === 'Escape') { sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; setMsg(''); return; }
+  if (k === 'Escape') { dropPending(); sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; setMsg(''); hud(); return; }
   if (!L.allow.camera) return;
   const cur = sel && sel[active] ? sel[active] : [S.f, 1];
   if (k === 'q' || k === 'Q') return setRun(active, cur[0] - 1, cur[1]);
@@ -350,9 +356,9 @@ function key(k, down, repeat, shift) {
     if (!sel || sel.length < 2) setRun(1, cur[0] + cur[1] + 1, 1); else { active = 1 - active; hud(); }
     return;
   }
-  if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; hud(); }
+  if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
-const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'f', 'F', 'Enter', 'q', 'Q', 'e', 'E', 'w', 'W', 's', 'S', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'n', 'N', 'p', 'P', 'a', 'd']);
+const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'q', 'Q', 'e', 'E', 'w', 'W', 's', 'S', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'n', 'N', 'p', 'P', 'a', 'd']);
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
 $('card').addEventListener('pointerdown', () => { $('card').classList.add('hide'); cardOpen = false; });
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); key(b.dataset.k, true, false); }));
@@ -688,10 +694,10 @@ function render(time) {
     pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.clearRect(0, 0, W, H);
     drawScene(pg, time, sel);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.86; g.drawImage(pvCanvas, 0, 0); g.restore();
-    const dev = LX.develop(L, sel); blocked = LX.isSolid(L, dev.solid, S.x, S.y) || !!selProblem();
+    const dev = LX.develop(L, sel); blocked = true;
     g.save(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = blocked ? '#ff7a6b' : '#efe4cc'; g.strokeRect(6, 6, W - 12, H - 12); g.restore();
     g.font = `600 ${Math.max(13, C * 0.24)}px Inter, sans-serif`; g.fillStyle = blocked ? '#ffb3a8' : '#fff4dc';
-    g.fillText(blocked ? 'preview · you would be inside something solid' : 'preview · F to step inside', C * 0.35, C * 0.5);
+    g.fillText('preview · ' + ($('msg').textContent || 'these frames won\'t do'), C * 0.35, C * 0.5);
   }
   drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, inPhoto || previewing());
   if (inPhoto && !previewing()) {
@@ -714,7 +720,7 @@ function hud() {
   }
   const m = $('mode');
   if (S.mode === 'photo') { m.className = 'photo'; m.textContent = '◫ inside the photograph · time stopped'; }
-  else if (sel) { m.className = 'photo'; m.textContent = '◎ viewfinder · time held'; }
+  else if (sel) { m.className = 'photo'; m.textContent = '◎ viewfinder · these frames won\'t do'; }
   else { m.className = ''; m.textContent = '▶ moving world · recording'; }
   $('stripHelp').innerHTML = L.allow.double ? 'click a frame · drag for more · shift-click for a second run' : L.allow.maxE > 1 ? 'click a frame · drag across frames for more' : 'click a frame';
   $('score').textContent = L.allow.camera ? `film used ${filmUsed}` + (par != null ? ` · par ${wonShown || save.done[L.id] ? par : '?'}` : '') + (save.best[L.id] != null ? ` · best ${save.best[L.id]}` : '') : '';

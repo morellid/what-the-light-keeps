@@ -18,9 +18,9 @@ It starts as an ordinary platformer: a night street, time runs on its own, lante
 
 From level 2 you carry Aubert's camera, which **never stops rolling**. The strip under the picture holds the last 8 frames it remembers (oldest left, now right).
 
-- Click a frame (or `Q` / `E`) to look through the viewfinder: the world holds still and you see a preview of the photograph.
+- Click a frame (or `Q` / `E`) and you are inside its photograph at once: time stops and the picture is the world (sepia, film grain; you stay in colour). Changing the frames changes the photograph around you; film is only charged once you move inside it, step out, or win.
 - Drag across frames (or `W` / `S`) to stack several frames on one plate. Shift-click or `Tab` adds a second, separate run (level 7 on).
-- `F` steps inside the photograph: time stops and the picture is the world (sepia, film grain; you stay in colour). `Space` steps back out into the moving world, at the moment you left it, wherever you are standing. `Esc` looks away.
+- `Space` steps back out into the moving world, at the moment you left it, wherever you are standing. `Esc` drops an uncharged photograph for free.
 - **Light** things (lanterns) are solid everywhere they were in any chosen frame: several frames turn a ferry into a bridge, or a lift into a wall.
 - **Dark** things (people, rain) are solid only where they were in **more than half** of the chosen frames: several frames erase whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain is not solid in the moving world at all; one frame freezes it. **Kept** figures (the finale) are the same: reflections in the moving world, solid on a plate.
 - **Score:** frames of film used. Par is the solver's minimum and is revealed after you finish.

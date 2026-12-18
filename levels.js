@@ -59,7 +59,7 @@
       story: 'The studio is empty. His camera is still rolling, and its silvered plate is warm. Outside, it has started to rain.',
       note: '"The plate keeps every light that touches it. What it keeps, is."',
       text: 'The strip under the street holds the last frames the camera saw. Choose one, step inside it, and the rain stands still.',
-      hint: 'Click a frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to look through the viewfinder · <kbd>F</kbd> step inside · <kbd>Space</kbd> step back out',
+      hint: 'Click a frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to step inside its photograph · <kbd>Space</kbd> step back out',
       map: [
         '...........',
         '...........',
