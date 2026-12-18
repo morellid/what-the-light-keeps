@@ -4,33 +4,38 @@ Playable proof of concept for principle 1 in [docs/insight-game-principles.md](.
 
 ## Run it
 
-Open `index.html` in a browser (no build, no server, no dependencies). Progress is saved in `localStorage`.
+Open `index.html` in a browser (no build, no server, no dependencies besides two Google Fonts). Progress is saved in `localStorage`.
 
-`node solve.js` solves every level by brute force and checks each level's lesson (see below). It exits non-zero if a level is unsolvable or a lesson leaks.
+`node solve.js` solves every level by brute force and runs each level's checks (see below). It exits non-zero if a level is unsolvable or a check fails.
 
-## Rules
+## How it plays (v2)
 
-- Side view, turn-based. Walk left/right, climb one step, fall when there is nothing below. No jumping, no timing, undo is free.
-- Moving things repeat on a cycle of frames. A **shot** exposes a run of frames: shutter (start frame) and length.
-- **Light** things (lanterns) burn onto the film: solid wherever they were in *any* exposed frame. Long exposure turns a moving lantern into a bridge or a wall.
-- **Dark** things (people, rain) register only where they stayed *more than half* of the exposed frames. Long exposure erases whoever moves (Daguerre's *Boulevard du Temple*, 1838).
-- Taking a new photo changes the world around you. You can't take one that puts you inside something solid; if it removes the floor under you, you fall.
-- Later levels add a **double exposure**: two runs of frames on the same plate. Light adds up; for dark things the frames add up too, so someone who is in only one of the two runs is only "half there" and vanishes.
+It starts as an ordinary platformer: a night street, time runs on its own, lanterns are moving platforms that carry you, people push you out of their way. Level 1 has no camera.
 
-Controls: arrows walk, `[` `]` shutter, `-` `=` length, `Tab` exposure A/B, `Space` take photo, `Esc` cancel, `Z` undo, `R` restart, `N`/`P` levels. The filmstrip shows every frame of the cycle; click one to move the shutter there.
+Then you find a camera, and time and the shutter become your tools:
+
+- `Space` pauses the world; `Q` / `E` step time backwards and forwards (things still carry and push you).
+- **Hold `F`** to open the shutter. Time runs while it is open. When you let go, the photograph **replaces the world**: time stops and you walk inside the picture (sepia, film grain; you stay in colour).
+- **Light** things (lanterns) burn onto the plate: solid wherever they passed while the shutter was open. A long exposure turns a ferry into a bridge, or a lift into a wall.
+- **Dark** things (people, rain) register only where they stayed **more than half** of the exposure. A long exposure erases whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain isn't solid in the moving world at all: only a fast shutter freezes it into stepping stones.
+- `Space` in a photograph steps you back into the moving world, at the moment the photo ended.
+- From level 6 the camera can **double-expose**: inside a photo, pick another moment with `Q` / `E` and hold `F` again to add it to the same plate.
+
+`Z` undo, `R` restart, `N` / `P` levels. Falling or getting crushed rewinds you automatically.
 
 ## Levels and the assumption each breaks
 
-| # | Level | Assumption broken | Checked by solver: unsolvable without |
+| # | Level | Assumption broken | Solver check |
 |---|---|---|---|
-| 1 | Snapshot | You wait for the right moment | (tutorial) |
-| 2 | Trail | A moving thing is in one place | an exposure longer than 1 |
-| 3 | Boulevard du Temple | Long exposure only adds | an exposure longer than 1 |
-| 4 | Rain | Empty space is empty (starts at long exposure: the rain is invisible) | an exposure of 1 |
-| 5 | The loiterer | The longer, the more people vanish | an exposure between 2 and 7 |
-| 6 | Footing | You must cross in one photograph | a second photo mid-crossing |
-| 7 | Double exposure | A photograph is one continuous moment | the double exposure |
-| 8 | Ghost | Someone standing still can't be erased | the double exposure, and two photos |
+| 1 | Evening | (none: it's a normal platformer) | solvable without the camera and without rewinding |
+| 2 | The camera | A moving thing is in one place | unsolvable without the camera, or with 1-frame photos only |
+| 3 | Boulevard du Temple | A long exposure only adds | unsolvable without the camera, or with 1-frame photos only |
+| 4 | Rain | Empty air is empty | unsolvable without the camera, or without a 1-frame photo |
+| 5 | The loiterer | The longer the exposure, the more people vanish | unsolvable without the camera, or with 1-frame photos only |
+| 6 | Double exposure | A photograph is one moment | unsolvable without the double exposure |
+| 7 | Ghost | Someone standing still can't be erased | unsolvable without the double exposure, or with one photo |
+
+v2 change that matters for the design: because time is continuous and people physically push you, the "1-frame snapshot dodge" from v1 (put a walker behind you by choosing an instant) no longer works, so the stuck-shutter patch is gone. The v1 "Footing" level was dropped: with lanterns that carry you it became an ordinary ride.
 
 ## Depth test - honest verdict
 
@@ -42,9 +47,9 @@ What worked:
 - The solver was essential. Every level leaked on the first try.
 
 What didn't:
-- **Free shutter + 1-frame exposure is too strong.** You can "place" any moving person anywhere on their path, take a photo, walk past, take another. In levels 3 and 5 this skipped the lesson entirely, so those levels use a camera whose shutter is stuck. That's a patch, not a fix.
+- **(v1) Free shutter + 1-frame exposure was too strong.** You could "place" any moving person anywhere on their path. v2 fixed this with continuous time and pushing, not with a patch.
 - **"More than half" makes a 2-frame exposure a universal eraser.** Real long exposures (minutes) rarely matter; the puzzles are about *which* frames, not *how long*. The fantasy is long exposure, the game is frame selection.
-- **The live preview kills insight.** Each level has at most a few hundred possible photos and the preview shows each one instantly, so you can scrub the sliders until something works. This is the biggest risk for an a-ha game. Options: a limited roll of film per level, no preview (you see the photo only after taking it), or worlds big enough that scrubbing is slower than thinking.
+- **(v1) The live preview killed insight.** v2 has no preview: you only see the photo after taking it. Undo is still free, so trial and error remains possible; a limited roll of film per level is the next thing to try.
 - Two ideas I tried and dropped: "dense traffic becomes a floor" (a river of logs that is solid at long exposure) always had a hop-across-by-snapshots solution; "the same rain twice" (pair two frames one rain-cycle apart so the rain stays and the lantern moves) found no level in a quick search.
 
 Next steps if this continues: per-object exposure (a filter that applies only to light or only to dark things), a film budget instead of the live preview, and rain/lantern cycles of different lengths so period arithmetic becomes a puzzle in itself.
@@ -53,5 +58,5 @@ Next steps if this continues: per-object exposure (a filter that applies only to
 
 - `engine.js` - rules, shared by the game and the solver (no DOM).
 - `levels.js` - level data with the assumption each breaks and the checks it must pass.
-- `index.html` - the game (canvas, no framework).
+- `index.html` - the game (canvas 2D, procedural art, no framework).
 - `solve.js` - BFS solver and lesson checks (`node solve.js -v` prints solutions; spoilers).

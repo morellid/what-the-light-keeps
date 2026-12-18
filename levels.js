@@ -1,59 +1,79 @@
-// Level definitions. Each level states the assumption it breaks first
-// (design method from docs/insight-game-principles.md).
+// Level definitions. Each level states the assumption it breaks
+// (design method from docs/insight-game-principles.md) and the checks the
+// solver runs to prove the lesson can't be skipped (node solve.js).
 //
 // Map legend: '#' stone, '.' air, 'S' start, 'G' goal (the door).
 // Objects: type 'light' (burns a trail: union over exposed frames) or
 // 'dark' (solid only where present > half the exposed frames).
-// shape: cells relative to the path position (e.g. a 2-tall person).
+// kind: drawing + live behaviour ('lantern', 'walker', 'rain', 'sentry', 'guard').
+// Rain is not solid in the moving world; only a photo freezes it.
 (function (root) {
   'use strict';
   const LX = root.LX || (typeof require !== 'undefined' ? require('./engine.js') : null);
   const { pingpong, line, stay, phase } = LX;
   const PERSON = [[0, 0], [0, -1]];
+  const CEIL = [
+    '##########',
+    '##########',
+    '##########',
+    '#####.####',
+    'S........G',
+    '###....###',
+    '###....###',
+  ];
 
   const levels = [
     {
-      id: 'snapshot',
-      name: '1. Snapshot',
-      assumption: 'You wait for the right moment.',
-      text: 'The lantern rises and falls in the gap. You do not wait for it: drag the shutter to choose the moment, then press Space to take the photo.',
+      id: 'evening',
+      name: 'Evening',
+      assumption: 'This is an ordinary platformer.',
+      text: 'The lamplighters keep their lanterns moving all night. Ride them to the door.',
+      hint: '<kbd>←</kbd> <kbd>→</kbd> walk (you can climb one step) · lanterns carry you',
       map: [
-        '...........',
-        '...........',
-        '...........',
-        'S.........G',
-        '#####.#####',
-        '#####.#####',
-        '#####.#####',
+        '............',
+        '............',
+        '.........G..',
+        '.........###',
+        'S........###',
+        '###......###',
+        '###......###',
       ],
-      objects: [{ type: 'light', name: 'lantern', path: pingpong([5, 0], [5, 6]) }],
-      allow: { maxE: 1 },
-      initialShot: [[0, 1]],
-      mustFail: [],
+      objects: [
+        { type: 'light', path: pingpong([3, 5], [7, 5]) },
+        { type: 'light', path: pingpong([8, 5], [8, 3]) },
+      ],
+      allow: { camera: false },
+      checks: [{ label: 'no rewinding (a normal level)', opts: { noRewind: true }, expect: 'solvable' }],
     },
     {
-      id: 'trail',
-      name: '2. Trail',
+      id: 'camera',
+      name: 'The camera',
       assumption: 'A moving thing is in one place.',
-      text: 'One lantern cannot be four stones. Lengthen the exposure.',
+      text: 'Two ferries, and they never meet. Someone left a camera on the bench.',
+      hint: 'Hold <kbd>F</kbd> to open the shutter, let go to step into the photograph · <kbd>Space</kbd> back to the moving world · <kbd>Z</kbd> undo',
       map: [
         '............',
         '............',
         '............',
         'S..........G',
-        '###....#####',
-        '###....#####',
-        '###....#####',
+        '###......###',
+        '###......###',
       ],
-      objects: [{ type: 'light', name: 'lantern', path: pingpong([3, 4], [6, 4]) }],
-      initialShot: [[0, 1]],
-      mustFail: [{ label: 'exposure > 1', allow: { maxE: 1 } }],
+      objects: [
+        { type: 'light', path: pingpong([3, 4], [5, 4]) },
+        { type: 'light', path: pingpong([6, 4], [8, 4]) },
+      ],
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
+      ],
     },
     {
       id: 'boulevard',
-      name: '3. Boulevard du Temple',
-      assumption: 'Long exposure only adds.',
-      text: 'Paris, 1838. The street was full of people, but the plate took minutes: only a man standing still to have his boots shined was recorded. This camera\'s shutter is stuck; only the exposure length changes.',
+      name: 'Boulevard du Temple',
+      assumption: 'A long exposure only adds.',
+      text: 'Paris, 1838. The street was busy, but Daguerre\'s plate needed minutes: everyone who kept moving vanished from it.',
+      hint: 'Hold <kbd>F</kbd> longer for a longer exposure · <kbd>Space</kbd> pause time, <kbd>Q</kbd> <kbd>E</kbd> step it',
       map: [
         '##############',
         '##############',
@@ -61,16 +81,18 @@
         '#S..........G#',
         '##############',
       ],
-      objects: [{ type: 'dark', name: 'walker', shape: PERSON, path: pingpong([4, 3], [9, 3]) }],
-      allow: { fixedT: 0 },
-      initialShot: [[0, 1]],
-      mustFail: [{ label: 'exposure > 1', allow: { maxE: 1 } }],
+      objects: [{ type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([4, 3], [9, 3]) }],
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
+      ],
     },
     {
       id: 'rain',
-      name: '4. Rain',
-      assumption: 'Empty space is empty.',
-      text: 'The tower is too high. Is the air really empty?',
+      name: 'Rain',
+      assumption: 'Empty air is empty.',
+      text: 'The wall is too high to climb, and it is only raining.',
+      hint: 'Tap <kbd>F</kbd> for the fastest shutter',
       map: [
         '...........',
         '...........',
@@ -81,22 +103,19 @@
         '.S.....####',
         '###########',
       ],
-      objects: [
-        { type: 'dark', name: 'rain', path: phase(line([4, 0], [4, 6]), 6) },
-        { type: 'dark', name: 'rain', path: phase(line([4, 0], [4, 6]), 2) },
-        { type: 'dark', name: 'rain', path: phase(line([5, 0], [5, 6]), 5) },
-        { type: 'dark', name: 'rain', path: phase(line([5, 0], [5, 6]), 1) },
-        { type: 'dark', name: 'rain', path: phase(line([6, 0], [6, 6]), 4) },
-        { type: 'dark', name: 'rain', path: phase(line([6, 0], [6, 6]), 0) },
+      objects: [[4, 6], [4, 2], [5, 5], [5, 1], [6, 4], [6, 0]].map(([c, k]) =>
+        ({ type: 'dark', kind: 'rain', path: phase(line([c, 0], [c, 6]), k) })),
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+        { label: 'no 1-frame photo', opts: { allow: { minE: 2 } }, expect: 'unsolvable' },
       ],
-      initialShot: [[0, 7]],
-      mustFail: [{ label: 'exposure < 2', allow: { minE: 2 } }],
     },
     {
       id: 'loiterer',
-      name: '5. The loiterer',
+      name: 'The loiterer',
       assumption: 'The longer the exposure, the more people vanish.',
-      text: 'The guard keeps his post most of the time. The shutter is stuck again.',
+      text: 'The guard keeps his post. He only steps away for a moment.',
+      hint: 'Long exposures erase what moves, not what stays',
       map: [
         '#########.#####',
         '#########.#####',
@@ -105,65 +124,36 @@
         '###############',
       ],
       objects: [
-        { type: 'dark', name: 'walker', shape: PERSON, path: pingpong([3, 3], [7, 3]) },
-        { type: 'dark', name: 'guard', shape: PERSON,
-          path: stay([9, 3], 7).concat([[9, 2], [9, 1], [9, 2]]) },
+        { type: 'dark', kind: 'walker', shape: PERSON, path: pingpong([3, 3], [7, 3]) },
+        { type: 'dark', kind: 'guard', shape: PERSON, path: stay([9, 3], 7).concat([[9, 2], [9, 1], [9, 2]]) },
       ],
-      allow: { fixedT: 7 },
-      initialShot: [[7, 1]],
-      mustFail: [
-        { label: 'exposure > 1', allow: { maxE: 1 } },
-        { label: 'an exposure under 8 frames', allow: { minE: 8 } },
+      checks: [
+        { label: 'no camera', opts: { allow: { camera: false } }, expect: 'unsolvable' },
+        { label: 'only 1-frame photos', opts: { allow: { maxE: 1 } }, expect: 'unsolvable' },
       ],
     },
     {
-      id: 'footing',
-      name: '6. Footing',
-      assumption: 'You must cross in one photograph.',
-      text: 'The lift lantern walls off the bridge if you expose too long. Take a photo, walk, take another. Whatever you stand on must be in the next photo too.',
-      map: [
-        '##########',
-        '##########',
-        '##########',
-        '#####.####',
-        'S........G',
-        '###....###',
-        '###....###',
-      ],
+      id: 'double',
+      name: 'Double exposure',
+      assumption: 'A photograph is one moment.',
+      text: 'Expose too long and the lift lantern walls off the bridge. Your camera can now expose the same plate twice.',
+      hint: 'In a photograph: <kbd>Q</kbd> <kbd>E</kbd> choose another moment, then hold <kbd>F</kbd> to add it to the plate',
+      map: CEIL,
       objects: [
-        { type: 'light', name: 'lantern', path: pingpong([3, 5], [6, 5]) },
-        { type: 'light', name: 'lift', path: phase(pingpong([5, 3], [5, 6]), 1) },
-      ],
-      initialShot: [[0, 1]],
-      mustFail: [{ label: 'a second photo', maxShots: 1 }],
-    },
-    {
-      id: 'gaps',
-      name: '7. Double exposure',
-      assumption: 'A photograph is one continuous moment.',
-      text: 'New: a second exposure on the same plate (Tab switches between them). Two separate moments, one image.',
-      map: [
-        '##########',
-        '##########',
-        '##########',
-        '#####.####',
-        'S........G',
-        '###....###',
-        '###....###',
-      ],
-      objects: [
-        { type: 'light', name: 'lantern', path: pingpong([3, 5], [6, 5]) },
-        { type: 'light', name: 'lift', path: phase(pingpong([5, 3], [5, 6]), 3) },
+        { type: 'light', path: pingpong([3, 5], [6, 5]) },
+        { type: 'light', path: phase(pingpong([5, 3], [5, 6]), 3) },
       ],
       allow: { double: true },
-      initialShot: [[0, 1]],
-      mustFail: [{ label: 'double exposure', allow: { double: false } }],
+      checks: [
+        { label: 'no double exposure', opts: { allow: { double: false } }, expect: 'unsolvable' },
+      ],
     },
     {
       id: 'ghost',
-      name: '8. Ghost',
+      name: 'Ghost',
       assumption: 'Someone standing still cannot be erased.',
-      text: 'The sentry blinks out of the world for one frame in six. In a double exposure he is only half there.',
+      text: 'The sentry never moves. Once in a while he is simply not there.',
+      hint: 'A double exposure counts every frame on the plate',
       map: [
         '............',
         '............',
@@ -174,15 +164,13 @@
         '###....#####',
       ],
       objects: [
-        { type: 'light', name: 'lantern', path: pingpong([3, 5], [6, 5]) },
-        { type: 'dark', name: 'sentry', shape: [[0, 0], [0, -1], [0, -2]],
-          path: [[7, -9]].concat(stay([7, 4], 5)) },
+        { type: 'light', path: pingpong([3, 5], [6, 5]) },
+        { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, -9]].concat(stay([7, 4], 5)) },
       ],
       allow: { double: true },
-      initialShot: [[0, 1]],
-      mustFail: [
-        { label: 'double exposure', allow: { double: false } },
-        { label: 'a second photo', maxShots: 1 },
+      checks: [
+        { label: 'no double exposure', opts: { allow: { double: false } }, expect: 'unsolvable' },
+        { label: 'a single photo', opts: { maxPhotos: 1 }, expect: 'unsolvable' },
       ],
     },
   ];
