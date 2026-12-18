@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Long exposure - prototype</title>
+<meta name="claude:search" content="A turn-based puzzle game prototype where you see the world only through a photograph and what the photograph shows is solid. Set the shutter and exposure length so moving lanterns smear into bridges and moving people vanish, then walk to the door. Dark side-view grid with glowing light trails and a filmstrip of frames.">
 <style>
   :root { --bg:#14120f; --panel:#1e1b17; --ink:#e9e2d4; --mute:#9a9183; --light:#f2c14e; --dark:#7d8ca3; --alt:#5fc9c4; --bad:#e0645a; }
   * { box-sizing: border-box; }
@@ -114,8 +115,9 @@ const STORE = 'long-exposure-v1';
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d');
 
-let save = JSON.parse(localStorage.getItem(STORE) || '{"done":{},"level":0}');
-function persist() { localStorage.setItem(STORE, JSON.stringify(save)); }
+let save = { done: {}, level: 0 };
+try { save = JSON.parse(localStorage.getItem(STORE)) || save; } catch (e) {}
+function persist() { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) {} }
 
 let L, state, history, pending, active, levelIdx;
 
