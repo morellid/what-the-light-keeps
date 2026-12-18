@@ -86,8 +86,8 @@
   </div>
   <details>
     <summary>How the camera works</summary>
-    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
-    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click or <kbd>Q</kbd><kbd>E</kbd> choose frames · drag or <kbd>W</kbd><kbd>S</kbd> more or fewer frames · <kbd>Tab</kbd> or shift-click second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> step out · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
+    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space freezes the moment you are in (a photograph of the current frame) and steps you inside; Space again steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
+    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click or <kbd>Q</kbd><kbd>E</kbd> choose frames · drag or <kbd>W</kbd><kbd>S</kbd> more or fewer frames · <kbd>Tab</kbd> or shift-click second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> freeze and step in / step out · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
   </details>
 </main>
 
@@ -251,8 +251,18 @@ function applySel() {
 }
 function frameWord(plate) { return plate.map(([t, E]) => E === 1 ? `frame ${t}` : `frames ${t} to ${mod(t + E - 1, L.P)}`).join(' + '); }
 
+// Space toggles: in the moving world it freezes this moment (a photograph of the current frame)
+// and puts you inside it; inside a photograph it steps back out.
 function stepOut() {
-  if (S.mode !== 'photo') return;
+  if (S.mode !== 'photo') {
+    if (!L.allow.camera) return setMsg('You have no camera yet.');
+    if (S.dead || S.won) return;
+    sel = [[S.f, 1]]; active = 0; return applySel();
+  }
+  if (pending) {                     // stepped in and straight out again: no film used
+    dropPending(); sel = null; selBadAt = 0;
+    if (S.mode !== 'photo') { setMsg('Back in the moving world. No film used.'); return hud(); }
+  }
   const r = LX.resume(L, S);
   if (r.error) return setMsg(r.error, 'bad');
   commit(); checkpoint(); setState(r.state); prevF = S.f; phi = 1; acc = 0; sel = null;
