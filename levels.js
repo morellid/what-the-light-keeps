@@ -203,7 +203,7 @@
       note: '"Half there is not there."',
       text: '',
       hint: 'Every frame on the plate counts, from both runs',
-      tips: ["The watchman never walks, so a long exposure only makes him more solid.", "Once in a while he steps back into his box. A frame from that moment has no watchman in it.", "Ride the ferry to the far side. Then make one plate with two single frames: one while he is in his box, one with the ferry under you. Half there is not there, so he is gone."],
+      tips: ["The watchman never walks, so a long exposure only makes him more solid.", "Once in a while he steps back into his box. A frame from that moment has no watchman in it.", "Ride the ferry to the far end, where it waits beside him, and press Space. Then ⌘-click (or Tab) the frame on the strip where his box is empty. He is in one of your two frames, and half there is not there: he is gone. Walk to the door."],
       map: [
         '............',
         '............',
@@ -214,8 +214,9 @@
         '###....#####',
       ],
       objects: [
-        { type: 'light', path: pingpong([3, 5], [6, 5]) },
-        { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, 4, 'back']].concat(stay([7, 4], 5)) },
+        // the ferry waits 3 frames at the far end, so the moment beside the watchman is easy to catch
+        { type: 'light', path: [[3, 5], [4, 5], [5, 5], [6, 5], [6, 5], [6, 5], [5, 5], [4, 5]] },
+        { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, 4, 'back']].concat(stay([7, 4], 7)) },
       ],
       allow: { double: true },
       checks: [{ label: 'no second run', opts: { allow: { double: false } }, expect: 'unsolvable' }],
