@@ -152,7 +152,7 @@
       id: 'ghost',
       name: 'Ghost',
       assumption: 'Someone standing still cannot be erased.',
-      text: 'The sentry never moves. Once in a while he is simply not there.',
+      text: 'The sentry hardly ever leaves his post. Once in a while he steps back into his box.',
       hint: 'A double exposure counts every frame on the plate',
       map: [
         '............',
@@ -165,7 +165,7 @@
       ],
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
-        { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, -9]].concat(stay([7, 4], 5)) },
+        { type: 'dark', kind: 'sentry', shape: [[0, 0], [0, -1], [0, -2]], path: [[7, 4, 'back']].concat(stay([7, 4], 5)) },
       ],
       allow: { double: true },
       checks: [

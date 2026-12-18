@@ -67,7 +67,8 @@
     return out;
   }
   function pos(o, f) { return o.path[mod(f, o.path.length)]; }
-  function cellsAt(o, f) { const [px, py] = pos(o, f); return o.shape.map(([dx, dy]) => [px + dx, py + dy]); }
+  // A path entry [x, y, 'back'] means the thing has stepped back off the walkway (e.g. into a sentry box): visible, not solid.
+  function cellsAt(o, f) { const [px, py, back] = pos(o, f); return back ? [] : o.shape.map(([dx, dy]) => [px + dx, py + dy]); }
   function plateKey(plate) { return plate.map(w => w.join(':')).join('|'); }
 
   // solid: Uint8Array, 0 air, 1 stone, 2 light, 3 dark.  dark: share of frames per cell (for drawing ghosts)

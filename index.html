@@ -445,7 +445,7 @@ function drawPaths(g) {
     if (o.kind === 'rain') continue;
     g.strokeStyle = o.type === 'light' ? 'rgba(255,200,110,0.3)' : 'rgba(180,190,230,0.25)';
     g.beginPath(); let started = false;
-    for (const [x, y] of o.path) { if (y < 0) continue; const px = x * C + C / 2, py = y * C + C / 2; started ? g.lineTo(px, py) : g.moveTo(px, py); started = true; }
+    for (const [x, y, back] of o.path) { if (y < 0 || back) continue; const px = x * C + C / 2, py = y * C + C / 2; started ? g.lineTo(px, py) : g.moveTo(px, py); started = true; }
     g.stroke();
   }
   g.restore();
@@ -455,11 +455,9 @@ function drawPaths(g) {
 function drawObjects(g, fA, fB, t, alpha, time) {
   for (const o of L.objects) {
     const a = LX.pos(o, fA), b = LX.pos(o, fB);
-    if (a[1] < -1 && b[1] < -1) continue;
-    if ((a[1] < -1) !== (b[1] < -1)) {       // blinking in or out of the world
-      const vis = a[1] < -1 ? ease(t) : 1 - ease(t);
-      const real = a[1] < -1 ? b : a;
-      drawObj(g, o, real[0], real[1], 1, alpha * vis, time, 0);
+    if (a[2] || b[2]) {                       // stepping back into (or out of) the sentry box
+      const k = a[2] && b[2] ? 1 : a[2] ? 1 - ease(t) : ease(t);   // 1 = fully inside the box
+      drawObj(g, o, a[0], a[1], 1, alpha * (1 - 0.55 * k), time, 0, k);
       continue;
     }
     const x = lerp(a[0], b[0], ease(t)), y = lerp(a[1], b[1], ease(t));
@@ -468,10 +466,31 @@ function drawObjects(g, fA, fB, t, alpha, time) {
     drawObj(g, o, x, y, dir, alpha, time, moving ? t * Math.PI * 2 : 0);
   }
 }
-function drawObj(g, o, x, y, dir, alpha, time, step) {
+function drawObj(g, o, x, y, dir, alpha, time, step, back) {
   if (o.type === 'light') drawLantern(g, x, y, alpha, time);
   else if (o.kind === 'rain') drawRain(g, x, y, alpha, false);
+  else if (back) {                            // shrink a little and sit behind the walkway
+    const s = 1 - 0.18 * back, ox = (x + 0.5) * C, oy = (y + 1) * C - C * 0.12 * back;
+    g.save(); g.translate(ox, oy); g.scale(s, s); g.translate(-ox, -oy + 0);
+    g.filter = back > 0.5 ? 'brightness(0.6)' : 'none';
+    drawPerson(g, x, y - 0.12 * back, o.shape.length, dir, step, alpha, o.kind); g.restore();
+  }
   else drawPerson(g, x, y, o.shape.length, dir, step, alpha, o.kind);
+}
+
+// Sentry boxes: drawn behind the walkway wherever a path steps 'back'.
+function drawBoxes(g, sepia) {
+  for (const o of L.objects) {
+    const spot = o.path.find(p => p[2]); if (!spot) continue;
+    const [x, y] = spot, h = o.shape.length, px = x * C, top = (y + 1 - h) * C - C * 0.35, bot = (y + 1) * C;
+    g.save();
+    g.fillStyle = '#3a2a24'; g.fillRect(px + C * 0.02, top + C * 0.2, C * 0.96, bot - top - C * 0.2);
+    g.fillStyle = '#1a1210'; g.fillRect(px + C * 0.14, top + C * 0.42, C * 0.72, bot - top - C * 0.42);
+    g.fillStyle = '#5a3e30'; g.beginPath(); g.moveTo(px - C * 0.1, top + C * 0.25); g.lineTo(px + C * 0.5, top - C * 0.12); g.lineTo(px + C * 1.1, top + C * 0.25); g.closePath(); g.fill();
+    g.strokeStyle = '#7a5a40'; g.lineWidth = Math.max(1, C * 0.03);
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(px + C * 0.02, top + C * 0.2 + i * (bot - top) / 4); g.lineTo(px + C * 0.14, top + C * 0.2 + i * (bot - top) / 4); g.moveTo(px + C * 0.86, top + C * 0.2 + i * (bot - top) / 4); g.lineTo(px + C * 0.98, top + C * 0.2 + i * (bot - top) / 4); g.stroke(); }
+    g.restore();
+  }
 }
 
 // The developed photograph: ribbons of light, ghosts, frozen rain, people who stayed still.
@@ -490,7 +509,7 @@ function drawPhoto(g, plate, time) {
   }
   for (const o of L.objects) if (o.type === 'dark') {
     const seen = new Map();
-    for (const f of fr) { const [x, y] = LX.pos(o, f); if (y < -1) continue; const k = x + ',' + y; seen.set(k, (seen.get(k) || 0) + 1); }
+    for (const f of fr) { const [x, y, back] = LX.pos(o, f); if (back) continue; const k = x + ',' + y; seen.set(k, (seen.get(k) || 0) + 1); }
     for (const [k, cnt] of seen) {
       const [x, y] = k.split(',').map(Number);
       const solid = y >= 0 && y < L.H && dev.solid[y * L.W + x] === 3;
@@ -524,6 +543,7 @@ function render(time) {
   if (inPhoto) g.filter = 'sepia(0.9) saturate(0.55) brightness(0.9) contrast(1.08)';
   g.drawImage(bgCache, 0, 0, W, H);
   g.restore();
+  drawBoxes(g);
   if (!inPhoto) drawPaths(g);
   drawDoor(g, time);
 

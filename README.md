@@ -33,7 +33,7 @@ Then you find a camera, and time and the shutter become your tools:
 | 4 | Rain | Empty air is empty | unsolvable without the camera, or without a 1-frame photo |
 | 5 | The loiterer | The longer the exposure, the more people vanish | unsolvable without the camera, or with 1-frame photos only |
 | 6 | Double exposure | A photograph is one moment | unsolvable without the double exposure |
-| 7 | Ghost | Someone standing still can't be erased | unsolvable without the double exposure, or with one photo |
+| 7 | Ghost | Someone standing still can't be erased (the sentry steps back into his box one frame in six; in a double exposure he is only half on the walkway) | unsolvable without the double exposure, or with one photo |
 
 v2 change that matters for the design: because time is continuous and people physically push you, the "1-frame snapshot dodge" from v1 (put a walker behind you by choosing an instant) no longer works, so the stuck-shutter patch is gone. The v1 "Footing" level was dropped: with lanterns that carry you it became an ordinary ride.
 
