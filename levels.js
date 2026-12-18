@@ -82,7 +82,7 @@
       story: "The canal ferries carry lanterns, and they never meet. Between the formulas, the notebook remembers you: \"Took the boy to the ferries tonight. He wanted to stay until the lamps went out.\"",
       note: '"A lantern that moves is not in one place. On the plate, it is in all of them."',
       text: 'Now you can stack several frames on one plate. Light is solid everywhere it was.',
-      hint: 'Drag across the strip (or <kbd>W</kbd> <kbd>S</kbd>) to use several frames · fewer frames of film beat par',
+      hint: 'Shift-click on the strip (or <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) to use several frames · fewer frames of film beat par',
       map: [
         '............',
         '............',
@@ -179,7 +179,7 @@
       story: "Under the arcade the lift lantern walls off the bridge whenever you use too many frames. The notebook: \"If a plate can hold two moments, could it hold her, and me beside her?\"",
       note: '"Nothing says a plate may hold only one moment."',
       text: 'Now you can stack two separate runs of frames on the same plate.',
-      hint: 'Shift-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
+      hint: '<kbd>⌘</kbd>-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
       map: CEIL,
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
