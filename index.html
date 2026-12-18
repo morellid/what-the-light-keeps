@@ -432,33 +432,65 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRe
 const PAPER = '#efe6d1', INK = '#2a211c', BOIL_MS = 95, NV = 6;
 let boilStep = 0;
 const K = n => rng(boilStep * 7919 + n * 104729 + 17);
-function pathPts(g, pts, close = true) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (close) g.closePath(); }
+// A closed shape is never a polygon: its outline is a smooth curve through jittered points.
+function pathPts(g, pts, close = true) {
+  g.beginPath(); const n = pts.length;
+  if (n < 3) { pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); return; }
+  if (!close) { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); g.lineTo(pts[n - 1][0], pts[n - 1][1]); return; }
+  const m = i => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+  let s = m(n - 1); g.moveTo(s[0], s[1]);
+  for (let i = 0; i < n; i++) { const e = m(i); g.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]); }
+  g.closePath();
+}
 function wob(pts, amt, k) {
   const out = [];
   for (let i = 0; i < pts.length; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
-    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / (C * 0.22)));
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / (C * 0.18)));
     for (let j = 0; j < n; j++) { const t = j / n; out.push([x0 + (x1 - x0) * t + (k() - 0.5) * amt, y0 + (y1 - y0) * t + (k() - 0.5) * amt]); }
   }
   return out;
 }
-// one stroke: overshoots both ends, bows a little, pressure varies along it
+// One stroke of a pen or pencil. Never a straight segment: a cubic bezier that bows (sometimes into an S),
+// with a slow tremor on top, overshooting its ends; drawn as a filled ribbon whose width follows the pressure:
+// it lands, swells and lifts off. Long strokes are sometimes broken where the hand lifted.
 function sLine(g, k, x0, y0, x1, y1, a, w, rgb = '48,44,52') {
-  const L0 = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L0, uy = (y1 - y0) / L0, ov = C * 0.07;
-  const ax = x0 - ux * ov * k(), ay = y0 - uy * ov * k(), bx = x1 + ux * ov * k(), by = y1 + uy * ov * k();
-  const bow = (k() - 0.5) * Math.min(C * 0.08, L0 * 0.06), mx = (ax + bx) / 2 - uy * bow, my = (ay + by) / 2 + ux * bow;
-  const steps = Math.max(2, Math.round(L0 / (C * 0.3)));
-  let px = ax, py = ay;
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps, qx = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * mx + t * t * bx, qy = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * my + t * t * by;
-    g.strokeStyle = `rgba(${rgb},${a * (0.65 + k() * 0.45)})`; g.lineWidth = w * (0.7 + k() * 0.6);
-    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke(); px = qx; py = qy;
+  const L0 = Math.hypot(x1 - x0, y1 - y0) || 1;
+  if (L0 > C * 1.6 && k() < 0.22) {             // the hand lifted halfway
+    const t = 0.35 + k() * 0.3, gap = C * (0.02 + k() * 0.06) / L0;
+    sLine(g, k, x0, y0, x0 + (x1 - x0) * (t - gap), y0 + (y1 - y0) * (t - gap), a, w, rgb);
+    sLine(g, k, x0 + (x1 - x0) * (t + gap), y0 + (y1 - y0) * (t + gap), x1, y1, a, w, rgb); return;
   }
+  const ux = (x1 - x0) / L0, uy = (y1 - y0) / L0, nx = -uy, ny = ux, ov = Math.min(C * 0.1, L0 * 0.12);
+  const ax = x0 - ux * ov * (k() - 0.15), ay = y0 - uy * ov * (k() - 0.15), bx = x1 + ux * ov * (k() - 0.15), by = y1 + uy * ov * (k() - 0.15);
+  const bowMax = Math.min(C * 0.09, L0 * 0.08), b1 = (k() - 0.5) * 2 * bowMax, b2 = (k() < 0.7 ? b1 : -b1) * (0.5 + k() * 0.6);
+  const c1x = ax + (bx - ax) / 3 + nx * b1, c1y = ay + (by - ay) / 3 + ny * b1, c2x = ax + (bx - ax) * 2 / 3 + nx * b2, c2y = ay + (by - ay) * 2 / 3 + ny * b2;
+  const N = Math.max(8, Math.min(48, Math.round(L0 / (C * 0.07)))), ph = k() * 6.28, fq = 1 + k() * 2.5, tr = C * 0.01;
+  const p0 = k() * 0.5, p1 = 0.75 + k() * 0.5, lift = 0.15 + k() * 0.25;
+  const L = [], R = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, it = 1 - t;
+    let x = it * it * it * ax + 3 * it * it * t * c1x + 3 * it * t * t * c2x + t * t * t * bx;
+    let y = it * it * it * ay + 3 * it * it * t * c1y + 3 * it * t * t * c2y + t * t * t * by;
+    const dx = 3 * it * it * (c1x - ax) + 6 * it * t * (c2x - c1x) + 3 * t * t * (bx - c2x), dy = 3 * it * it * (c1y - ay) + 6 * it * t * (c2y - c1y) + 3 * t * t * (by - c2y);
+    const dl = Math.hypot(dx, dy) || 1, mx = -dy / dl, my = dx / dl, j = Math.sin(t * fq * 6.28 + ph) * tr;
+    x += mx * j; y += my * j;
+    const taper = Math.min(1, t / lift, (1 - t) / (lift * 0.8)), pr = (p0 + (p1 - p0) * t) * 0.5 + 0.5;
+    const hw = w * 0.5 * Math.max(0.12, Math.pow(Math.max(0, taper), 0.6)) * pr * (0.85 + k() * 0.3);
+    L.push([x + mx * hw, y + my * hw]); R.push([x - mx * hw, y - my * hw]);
+  }
+  g.fillStyle = `rgba(${rgb},${Math.min(1, a * (0.8 + k() * 0.3))})`;
+  g.beginPath(); g.moveTo(L[0][0], L[0][1]);
+  for (let i = 1; i < L.length; i++) g.quadraticCurveTo(L[i - 1][0], L[i - 1][1], (L[i - 1][0] + L[i][0]) / 2, (L[i - 1][1] + L[i][1]) / 2);
+  g.lineTo(L[L.length - 1][0], L[L.length - 1][1]); g.lineTo(R[R.length - 1][0], R[R.length - 1][1]);
+  for (let i = R.length - 2; i >= 0; i--) g.quadraticCurveTo(R[i + 1][0], R[i + 1][1], (R[i + 1][0] + R[i][0]) / 2, (R[i + 1][1] + R[i][1]) / 2);
+  g.lineTo(R[0][0], R[0][1]); g.closePath(); g.fill();
 }
+// an outline: one stroke per side; corners are where two strokes cross, never a mitre
 function sPoly(g, k, pts, close, a, w, passes = 2, rgb) {
   for (let p = 0; p < passes; p++) for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
-    if (p && k() < 0.4) continue;
-    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; sLine(g, k, x0, y0, x1, y1, a, w, rgb);
+    if (p && k() < 0.45) continue;
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; sLine(g, k, x0, y0, x1, y1, a * (p ? 0.7 : 1), w, rgb);
   }
 }
 function inkFill(g, k, pts, col, amt = C * 0.03) { g.fillStyle = col; pathPts(g, wob(pts, amt, k)); g.fill(); }
@@ -540,24 +572,48 @@ function buildBackground() {
     for (const [x, y] of tiles) cg.fillRect(x * C - 1, y * C - 1, C + 2, C + 2);
     g.drawImage(cc, 0, 0, W, H);
     // the stone: solid, so inked: outlined where exposed, hatched, a few pencil courses
-    for (const [x, y, tuft] of tiles) drawStone(g, x, y, k, tuft);
+    drawStones(g, k);
     variants.push(c);
   }
   return { paper, variants };
 }
 function stoneAt(x, y) { return x >= 0 && y >= 0 && x < L.W && y < L.H && L.stone[y * L.W + x]; }
-function drawStone(g, x, y, k, tuft) {
-  const px = x * C, py = y * C, wi = lineW('ink');
-  const cell = [[px, py], [px + C, py], [px + C, py + C], [px, py + C]];
-  g.fillStyle = 'rgba(176,150,118,0.38)'; g.fillRect(px - 0.5, py - 0.5, C + 1, C + 1);      // a warm grey wash: this is mass
-  hatchIn(g, k, cell, C * 0.09, 0.5, lineW('pencil'), 0.9);
-  for (let r = 1; r < 3; r++) if (k() < 0.8) sLine(g, k, px + C * 0.05, py + r * C / 3, px + C * 0.95, py + r * C / 3 + (k() - 0.5) * C * 0.04, 0.35, lineW('pencil'));
-  for (let r = 0; r < 3; r++) { const off = ((y * 3 + r) % 2) * 0.33 + 0.2 + k() * 0.1; sLine(g, k, px + C * off, py + r * C / 3 + C * 0.03, px + C * off + (k() - 0.5) * C * 0.04, py + (r + 1) * C / 3 - C * 0.03, 0.3, lineW('pencil')); }
-  if (!stoneAt(x, y - 1)) sLine(g, k, px, py, px + C, py, 0.95, wi * 1.25, '42,33,28');
-  if (!stoneAt(x - 1, y)) sLine(g, k, px, py, px, py + C, 0.85, wi, '42,33,28');
-  if (!stoneAt(x + 1, y)) sLine(g, k, px + C, py, px + C, py + C, 0.85, wi, '42,33,28');
-  if (!stoneAt(x, y + 1) && y + 1 < L.H) sLine(g, k, px, py + C, px + C, py + C, 0.85, wi, '42,33,28');
-  if (tuft && !stoneAt(x, y - 1)) for (let i = 0; i < 3; i++) { const tx = px + C * (0.2 + k() * 0.6); sLine(g, k, tx, py, tx + (k() - 0.5) * C * 0.1, py - C * (0.08 + k() * 0.08), 0.7, lineW('pencil'), '60,80,50'); }
+// Stone is drawn as masses, not tiles: one wash and one hatching per run of blocks, long courses,
+// and an inked outline that runs unbroken along each exposed edge (one stroke per edge, not per cell).
+function edgeRuns(test, outer, inner, horiz) {
+  const runs = [];
+  for (let a = 0; a < outer; a++) { let s = -1; for (let b = 0; b <= inner; b++) { const on = b < inner && test(horiz ? b : a, horiz ? a : b); if (on && s < 0) s = b; if (!on && s >= 0) { runs.push([a, s, b]); s = -1; } } }
+  return runs;
+}
+function drawStones(g, k) {
+  const wi = lineW('ink'), wp = lineW('pencil'), st = stoneAt, E = C * 0.03;
+  const rows = edgeRuns((x, y) => st(x, y), L.H, L.W, true);
+  // all blocks as ONE path: overlapping pieces fill once, so the wash and the hatching read as one mass
+  const mass = new Path2D(); let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (const [y, x0, x1] of rows) {
+    const px0 = x0 * C - E, px1 = x1 * C + E, py0 = y * C - E, py1 = (y + 1) * C + E;
+    const pts = wob([[px0, py0], [px1, py0], [px1, py1], [px0, py1]], C * 0.035, k), n = pts.length, m = i => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+    let s0 = m(n - 1); mass.moveTo(s0[0], s0[1]); for (let i = 0; i < n; i++) { const e = m(i); mass.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]); } mass.closePath();
+    bx0 = Math.min(bx0, px0); by0 = Math.min(by0, py0); bx1 = Math.max(bx1, px1); by1 = Math.max(by1, py1);
+  }
+  if (rows.length) {
+    g.fillStyle = 'rgba(176,150,118,0.38)'; g.fill(mass);
+    g.save(); g.clip(mass); const gap = C * 0.1, slope = 0.9, hh = C * 1.2;
+    for (let y = by0; y < by1; y += hh) for (let t = bx0 - hh * slope - gap; t < bx1 + gap; t += gap * (0.75 + k() * 0.5)) sLine(g, k, t, y + hh, t + hh * slope, y, 0.45, wp);
+    g.restore();
+  }
+  for (const [y, x0, x1] of rows) {
+    for (let r = 1; r < 3; r++) if (k() < 0.85) sLine(g, k, x0 * C + C * 0.08, y * C + r * C / 3 + (k() - 0.5) * C * 0.05, x1 * C - C * 0.08, y * C + r * C / 3 + (k() - 0.5) * C * 0.05, 0.32, wp);
+    for (let x = x0; x < x1; x++) for (let r = 0; r < 3; r++) if (k() < 0.75) { const off = ((y * 3 + r) % 2) * 0.33 + 0.2 + k() * 0.12, jx = x * C + C * off, jy = y * C + r * C / 3; sLine(g, k, jx, jy + C * 0.05, jx + (k() - 0.5) * C * 0.06, jy + C / 3 - C * 0.05, 0.28, wp); }
+  }
+  const ink = '42,33,28';
+  for (const [y, x0, x1] of edgeRuns((x, y) => st(x, y) && !st(x, y - 1), L.H, L.W, true)) {
+    sLine(g, k, x0 * C, y * C, x1 * C, y * C, 0.95, wi * 1.3, ink);
+    for (let x = x0; x < x1; x++) if (k() < 0.3) for (let i = 0; i < 3; i++) { const tx = x * C + C * (0.2 + k() * 0.6); sLine(g, k, tx, y * C + C * 0.02, tx + (k() - 0.5) * C * 0.14, y * C - C * (0.08 + k() * 0.1), 0.7, wp * 1.3, '60,80,50'); }
+  }
+  for (const [y, x0, x1] of edgeRuns((x, y) => st(x, y) && !st(x, y + 1) && y + 1 < L.H, L.H, L.W, true)) sLine(g, k, x0 * C, (y + 1) * C, x1 * C, (y + 1) * C, 0.8, wi, ink);
+  for (const [x, y0, y1] of edgeRuns((x, y) => st(x, y) && !st(x - 1, y), L.W, L.H, false)) sLine(g, k, x * C, y0 * C, x * C, y1 * C, 0.85, wi, ink);
+  for (const [x, y0, y1] of edgeRuns((x, y) => st(x, y) && !st(x + 1, y), L.W, L.H, false)) sLine(g, k, (x + 1) * C, y0 * C, (x + 1) * C, y1 * C, 0.85, wi, ink);
 }
 
 // ---- things in the world ----
@@ -566,7 +622,7 @@ function drawLantern(g, cx, cy, alpha, time, id = 0) {
   g.save(); g.globalAlpha = alpha;
   blot(g, x + C / 2, y + C / 2, C * 1.6, '#f2b84a', 0.55 * flick);
   const bar = [[x + C * 0.04, y + C * 0.04], [x + C * 0.96, y + C * 0.04], [x + C * 0.96, y + C * 0.16], [x + C * 0.04, y + C * 0.16]];
-  inkFill(g, k, bar, INK);
+  void bar; sLine(g, k, x + C * 0.06, y + C * 0.1, x + C * 0.94, y + C * 0.1, 1, C * 0.13, '42,33,28');
   const body = [[x + C * 0.2, y + C * 0.2], [x + C * 0.8, y + C * 0.2], [x + C * 0.84, y + C * 0.5], [x + C * 0.78, y + C * 0.82], [x + C * 0.22, y + C * 0.82], [x + C * 0.16, y + C * 0.5]];
   g.fillStyle = `rgba(246,200,96,${0.85 * flick})`; pathPts(g, wob(body, C * 0.04, k)); g.fill();
   sPoly(g, k, body, true, 0.9, lineW('ink'), 1, '42,33,28');
