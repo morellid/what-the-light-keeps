@@ -873,16 +873,19 @@ function drawPlayer(g, x, y, dir, step, inPhoto) {
     const coat = [[nx - 4, ny + 1], [nx - 8, ny + 8], [hx - 8, hy - 4], [hx - 10, hy + 12], [hx + 1, hy + 14], [hx + 10, hy + 11], [hx + 8, hy - 4], [nx + 8, ny + 12], [nx + 5, ny + 1]];
     fl(coat, '#7a4a32'); hatch(coat, hx - 14, ny, hx - 1, hy + 15, 2.4, 0.5); ln(coat, 0.8, 1, true);
     for (const yy of [hy - 13, hy - 6, hy + 1]) fl(circ(hx + 6.5, yy, 1), '#2a1c14');
-    pn([[nx + 6, ny + 3], [hx - 7, hy + 2]], 0.8, 1.3, '70,50,35');                 // camera strap
+    const hasCam = !L.self;   // on the tripod pages his camera is on its stand
+    if (hasCam) pn([[nx + 6, ny + 3], [hx - 7, hy + 2]], 0.8, 1.3, '70,50,35');                 // camera strap
     const fly = Math.sin(t / 180) * 2 + Math.sin(step) * 2;
     const scarf = [[nx - 6, ny - 1], [nx + 6, ny - 1.5], [nx + 6.5, ny + 3.5], [nx - 6, ny + 4]];
     fl(scarf, '#c8392c'); ln(scarf, 0.6, 1, true);
     const tailP = [[nx - 4, ny + 2], [nx - 11, ny + 5 + fly * 0.5], [nx - 18, ny + 4 + fly], [nx - 23, ny + 7 + fly * 1.4]];
     ribbon(g, crm(jit(tailP, FG.k, 0.3)), 'rgba(200,57,44,0.95)', 4.5, FG.k); pn(offsetP(tailP, 2.2), 0.7, 0.9, '90,20,16');
-    const cam = [[hx + 4, hy - 11], [hx + 18, hy - 12], [hx + 19, hy + 1], [hx + 5, hy + 2]];
-    fl(cam, '#8e5c30'); hatch(cam, hx + 2, hy - 13, hx + 20, hy + 3, 2.2, 0.4, -0.7); ln(cam, 0.75, 1, true);
-    const lens = circ(hx + 20.5, hy - 5, 3.2, 3.6, 8); fl(lens, '#d6a548'); ln(lens, 0.6, 1, true); fl(circ(hx + 21.5, hy - 5, 1.3), '#2a1c14');
-    limb([R.sh, [nx + 6, ny + 12], [hx + 9, hy - 12]], 6.5, '#7a4a32'); fl(circ(hx + 10, hy - 12.5, 2.6), '#ecd6bb');
+    if (hasCam) {
+      const cam = [[hx + 4, hy - 11], [hx + 18, hy - 12], [hx + 19, hy + 1], [hx + 5, hy + 2]];
+      fl(cam, '#8e5c30'); hatch(cam, hx + 2, hy - 13, hx + 20, hy + 3, 2.2, 0.4, -0.7); ln(cam, 0.75, 1, true);
+      const lens = circ(hx + 20.5, hy - 5, 3.2, 3.6, 8); fl(lens, '#d6a548'); ln(lens, 0.6, 1, true); fl(circ(hx + 21.5, hy - 5, 1.3), '#2a1c14');
+      limb([R.sh, [nx + 6, ny + 12], [hx + 9, hy - 12]], 6.5, '#7a4a32'); fl(circ(hx + 10, hy - 12.5, 2.6), '#ecd6bb');
+    } else { const a1 = R.arms[1]; limb([R.sh, a1.elbow, a1.hand], 6.5, '#7a4a32'); fl(circ(a1.hand[0], a1.hand[1], 2.6), '#ecd6bb'); }
     head(R.head, 10, { cheek: true, hair: '#4a3022' }); cap(R.head, 10, '#2e2420');
   });
   g.restore();
@@ -1004,10 +1007,28 @@ function drawTrailCell(g, x, y, time, id = 0) {
 }
 
 let photoCanvas = null;
+// On the keep-yourself pages the camera is his studio camera on a tripod, aimed into the scene: it sees the boy too.
+// Pencil and a wood wash, not ink: it is scenery, you walk past it.
+function drawStandCamera(g, time, inPhoto) {
+  const fx = 0.95 * C, fy = (L.start[1] + 1) * C;
+  g.save(); FG = { g, k: K(140), ghost: false, j: 0.4 };
+  g.translate(fx, fy); g.scale(C / U * 1.25, C / U * 1.25); g.lineCap = 'round'; g.globalAlpha = inPhoto ? 0.5 : 0.9;
+  for (const [x0, x1] of [[-20, 0], [20, 2], [4, 1]]) pn([[x1, -96], [x0 * 0.6 + x1 * 0.4, -50], [x0, 0]], 0.85, 1.5, '70,55,45');
+  const box = [[-18, -128], [2, -130], [3, -98], [-17, -96]];
+  fl(box, 'rgba(150,100,60,0.75)'); pn(box.concat([box[0]]), 0.9, 1.4, '50,38,30');
+  const bel = [[3, -126], [22, -120], [22, -104], [3, -100]];
+  fl(bel, 'rgba(60,50,48,0.55)'); for (let i = 0; i < 4; i++) pn([[6 + i * 4, -124 + i * 1.2], [6 + i * 4, -101 - i * 0.6]], 0.6, 1.1, '40,32,30');
+  pn(bel.concat([bel[0]]), 0.85, 1.3, '50,38,30');
+  fl(circ(25, -112, 4, 6, 8), 'rgba(200,155,70,0.9)'); pn(circ(25, -112, 4, 6, 8).concat([[29, -112]]), 0.8, 1.2, '60,45,30');
+  fl([[-18, -130], [-6, -136], [-26, -110], [-24, -92], [-20, -96]], 'rgba(40,34,34,0.7)');     // the dark cloth
+  if (!inPhoto) for (const dy of [-0.5, 0.5]) pn([[30, -112], [30 + C * 2.2, -112 + dy * C * 1.4]], 0.12 + 0.05 * Math.sin(time / 500), 1.2, '120,90,40');   // what it sees
+  g.restore();
+}
 function drawRaw(g, time, plate) {
   const W = L.W * C, H = L.H * C;
   g.drawImage(bgCache.paper, 0, 0, W, H);
   g.drawImage(bgCache.variants[boilStep % NV], 0, 0, W, H);
+  if (L.self) drawStandCamera(g, time, !!plate);
   drawBoxes(g);
   if (!plate) drawPaths(g);
   drawDoor(g, time);
