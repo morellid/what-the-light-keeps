@@ -73,7 +73,7 @@
       name: 'Boulevard du Temple',
       assumption: 'A long exposure only adds.',
       text: 'Paris, 1838. The street was busy, but Daguerre\'s plate needed minutes: everyone who kept moving vanished from it.',
-      hint: 'Hold <kbd>F</kbd> longer for a longer exposure · <kbd>Space</kbd> pause time, <kbd>Q</kbd> <kbd>E</kbd> step it',
+      hint: 'Hold <kbd>F</kbd> longer for a longer exposure · <kbd>Q</kbd> <kbd>E</kbd> step time backwards and forwards, <kbd>Space</kbd> lets it run again',
       map: [
         '##############',
         '##############',
@@ -92,7 +92,7 @@
       name: 'Rain',
       assumption: 'Empty air is empty.',
       text: 'The wall is too high to climb, and it is only raining.',
-      hint: 'There is no jump: you climb by walking into a block with room above it · <kbd>Space</kbd> pause, <kbd>Q</kbd> <kbd>E</kbd> step time, tap <kbd>F</kbd> for the fastest shutter',
+      hint: 'There is no jump: you climb by walking into a block with room above it · <kbd>Q</kbd> <kbd>E</kbd> step time to the right moment, then tap <kbd>F</kbd>',
       map: [
         '...........',
         '...........',

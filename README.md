@@ -14,7 +14,7 @@ It starts as an ordinary platformer: a night street, time runs on its own, lante
 
 Then you find a camera, and time and the shutter become your tools:
 
-- `Space` pauses the world; `Q` / `E` step time backwards and forwards (things still carry and push you).
+- `Q` / `E` step time backwards and forwards and hold it there (things still carry and push you, and rain is still just rain). `Space` lets time run again. There is no separate pause: a photo is the only thing that freezes the world.
 - **Hold `F`** to open the shutter. Time runs while it is open. When you let go, the photograph **replaces the world**: time stops and you walk inside the picture (sepia, film grain; you stay in colour).
 - **Light** things (lanterns) burn onto the plate: solid wherever they passed while the shutter was open. A long exposure turns a ferry into a bridge, or a lift into a wall.
 - **Dark** things (people, rain) register only where they stayed **more than half** of the exposure. A long exposure erases whoever keeps moving (Daguerre's *Boulevard du Temple*, 1838). Rain isn't solid in the moving world at all: only a fast shutter freezes it into stepping stones.

@@ -77,7 +77,7 @@
   </div>
   <details>
     <summary>How the photograph works</summary>
-    <p>When you let go of the shutter, the photograph replaces the world and time stops. Lanterns are light: they are solid everywhere they passed while the shutter was open. People and rain are dark: they are solid only where they stayed for more than half of the exposure. Space takes you back to the moving world, at the moment the photograph ended. All keys: <kbd>←</kbd><kbd>→</kbd> walk, <kbd>F</kbd> hold shutter, <kbd>Space</kbd> pause / back to the moving world, <kbd>Q</kbd><kbd>E</kbd> step time, <kbd>Z</kbd> undo, <kbd>R</kbd> restart, <kbd>N</kbd><kbd>P</kbd> next / previous level.</p>
+    <p>When you let go of the shutter, the photograph replaces the world and time stops. Lanterns are light: they are solid everywhere they passed while the shutter was open. People and rain are dark: they are solid only where they stayed for more than half of the exposure. Space takes you back to the moving world, at the moment the photograph ended. All keys: <kbd>←</kbd><kbd>→</kbd> walk, <kbd>F</kbd> hold shutter, <kbd>Space</kbd> back to the moving world / let time run, <kbd>Q</kbd><kbd>E</kbd> step time backwards and forwards (holds it), <kbd>Z</kbd> undo, <kbd>R</kbd> restart, <kbd>N</kbd><kbd>P</kbd> next / previous level.</p>
   </details>
 </main>
 
@@ -177,7 +177,7 @@ function update(dt) {
       const h = history.pop();
       S = h ? h.S : LX.initialState(L); if (h) ghost = h.ghost;
       pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; paused = true; expo = null;
-      setMsg('Rewound. Time is paused: Space lets it run.');
+      setMsg('Rewound. Time is held: Space lets it run.');
     }
     return;
   }
@@ -226,7 +226,7 @@ function backToWorld() {
   const r = LX.resume(L, S);
   if (r.error) { setMsg(r.error, 'bad'); return; }
   checkpoint(); setState(r.state); prevF = S.f; phi = 1; paused = true;
-  setMsg('Back in the moving world, at the moment the photo ended. Time is paused: Space lets it run.');
+  setMsg('Back in the moving world, at the moment the photo ended. Time is held: Space lets it run.');
 }
 
 // ---------------- input ----------------
@@ -254,12 +254,12 @@ function key(k, down, repeat) {
   }
   if (k === ' ') {
     if (S.mode === 'photo') backToWorld();
-    else { paused = !paused; setMsg(paused ? 'Time paused. Q and E step it backwards and forwards.' : ''); }
+    else if (paused) { paused = false; setMsg(''); }
     return;
   }
   if (k === 'q' || k === 'Q' || k === 'e' || k === 'E') {
     const d = (k === 'q' || k === 'Q') ? -1 : 1;
-    if (S.mode === 'live') { paused = true; checkpoint(); doTick(d); setMsg(`Time paused at frame ${S.f}.`); }
+    if (S.mode === 'live') { paused = true; checkpoint(); doTick(d); setMsg(`Time held at frame ${S.f}. The world still moves when you step it; only a photo makes it solid. Space lets time run.`); }
     else if (L.allow.double) { ghost = (ghost + d + L.P) % L.P; setMsg(`The next exposure would start at frame ${ghost}. Hold F to add it to the plate.`); }
   }
 }
@@ -386,12 +386,13 @@ function drawPerson(g, cx, cy, h, dir, step, alpha, kind) {
 function drawRain(g, cx, cy, alpha, frozen) {
   const x = cx * C, y = cy * C;
   g.save(); g.globalAlpha = alpha;
-  if (frozen) {
-    const gr = g.createLinearGradient(x, y, x + C, y + C);
-    gr.addColorStop(0, 'rgba(230,242,255,0.97)'); gr.addColorStop(1, 'rgba(120,160,210,0.92)');
-    g.fillStyle = gr;
-    g.beginPath(); g.moveTo(x + C * 0.5, y + C * 0.02); g.quadraticCurveTo(x + C * 0.98, y + C * 0.6, x + C * 0.5, y + C * 0.98); g.quadraticCurveTo(x + C * 0.02, y + C * 0.6, x + C * 0.5, y + C * 0.02); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(x + C * 0.38, y + C * 0.58, C * 0.07, C * 0.15, -0.3, 0, 7); g.fill();
+  if (frozen) {                       // the same streaks, frozen solid
+    g.fillStyle = 'rgba(170,200,240,0.28)'; roundRect(g, x + C * 0.06, y + C * 0.02, C * 0.88, C * 0.96, C * 0.12); g.fill();
+    g.strokeStyle = 'rgba(225,240,255,0.95)'; g.lineWidth = Math.max(2, C * 0.07); g.lineCap = 'round';
+    for (const [ox, oy, len] of [[0.3, 0.05, 0.5], [0.55, 0.3, 0.55], [0.75, 0.0, 0.4], [0.42, 0.55, 0.38]]) {
+      g.beginPath(); g.moveTo(x + C * ox, y + C * oy); g.lineTo(x + C * (ox - 0.04), y + C * (oy + len)); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x + C * 0.06, y + C * 0.02, C * 0.88, Math.max(2, C * 0.05));
   } else {
     g.strokeStyle = 'rgba(190,215,255,0.75)'; g.lineWidth = Math.max(1.2, C * 0.035); g.lineCap = 'round';
     for (const [ox, oy, len] of [[0.3, 0.05, 0.5], [0.55, 0.3, 0.55], [0.75, 0.0, 0.4], [0.42, 0.55, 0.38]]) {
@@ -585,7 +586,7 @@ function film() {
   const m = $('mode');
   if (expo) { m.className = 'expo'; m.textContent = `● exposing · ${expo.count}`; }
   else if (S.mode === 'photo') { m.className = 'photo'; m.textContent = S.plate.length > 1 ? '◫ inside a double exposure' : '◫ inside the photograph'; }
-  else { m.className = ''; m.textContent = paused ? '❚❚ time paused' : '▶ moving world'; }
+  else { m.className = ''; m.textContent = paused ? '❚❚ time held' : '▶ moving world'; }
 }
 
 let last = performance.now();
