@@ -247,7 +247,8 @@ function setState(n, dur, carried) {
     commit(); wonShown = true; save.done[L.id] = true;
     const prev = save.best[L.id]; if (prev == null || filmUsed < prev) save.best[L.id] = filmUsed;
     persist(); dots();
-    let m = 'Through the door.';
+    const fd = LX_LEVELS[levelIdx].find || { kind: 'door', label: 'the door' };
+    let m = fd.kind === 'door' ? `Through ${fd.label}.` : `You pick up ${fd.label}.`;
     if (L.allow.camera) {
       m += ` You used ${filmUsed} frame${filmUsed === 1 ? '' : 's'} of film.`;
       if (par != null) m += filmUsed <= par ? ' That is par. ★' : ` Par is ${par}: there is a thriftier way.`;
@@ -750,7 +751,80 @@ function drawLantern(g, cx, cy, alpha, time, id = 0, o = null) {
   if (kind === 'hoist') drawHoist(g, cx, cy, flick, time); else if (kind === 'cradle' && o) drawCradle(g, cx, cy, flick, time, o); else drawBoat(g, cx, cy, flick, time);
   g.restore();
 }
-// The door at the end of each page: a stone arch, a planked door, a lit fanlight.
+// What ends each page is something the father left for his son: a torn page pinned to a stake, his key,
+// his notebook, a plate, the prism, a letter (tied with red thread, his mark). Only where a door makes
+// sense (home, the Panthéon crypt, the gate to the quarries) is it a door.
+function drawGoal(g, time, inPhoto) {
+  const fd = LX_LEVELS[levelIdx].find || { kind: 'door' };
+  if (fd.kind === 'door') return drawDoor(g, time);
+  if (!L.goal || S.won) return;
+  const [gx, gy] = L.goal, x = gx * C, y = gy * C, pulse = 0.5 + 0.12 * Math.sin(time / 380);
+  blot(g, x + C / 2, y + C * 0.65, C * 1.1, '#f2b84a', pulse);
+  g.save(); FG = { g, k: K(7), ghost: false, j: 0.35 };
+  g.translate(x, y); g.scale(C / U, C / U); g.lineCap = 'round';
+  g.translate(50, 100); g.scale(1.6, 1.6); g.translate(-50, -100);     // big enough to read at a glance
+  const thread = (P) => pn(P, 0.95, 1.6, '190,40,30');
+  const shadow = (cx, w) => { g.fillStyle = 'rgba(60,40,20,0.18)'; g.beginPath(); g.ellipse(cx, 99, w, 3, 0, 0, 6.283); g.fill(); };
+  if (fd.kind === 'page') {               // a torn notebook page on a surveyor's stake, lifting in the wind
+    const f = inPhoto ? 0 : Math.sin(time / 260) * 4, f2 = inPhoto ? 0 : Math.sin(time / 190 + 1) * 3;
+    ln([[48, 100], [49, 70], [50, 36]], 1.1); fl([[45, 100], [53, 100], [52, 92], [46, 92]], 'rgba(120,90,60,0.6)');
+    const pg = [[50, 36], [80 + f, 30 + f2 * 0.4], [83 + f * 1.2, 50 + f2], [79 + f, 62 + f2 * 0.5], [52, 66]];
+    fl(pg, '#f6efdc'); ln(pg, 0.75, 1, true);
+    for (let i = 0; i < 5; i++) { const yy = 40 + i * 4.5; pn([[55, yy + 0.5], [72 + f * 0.7 + (i % 2) * 4, yy - 0.5 + f2 * 0.3]], 0.55, 0.8, '60,52,70'); }
+    for (const yy of [37, 47, 57, 64]) pn([[50.5, yy], [53, yy + 1]], 0.6, 1, '80,60,40');    // torn edge
+    fl(circ(51, 39, 2.2), '#3a2a1e');    // the nail
+    shadow(52, 10);
+  } else if (fd.kind === 'key') {
+    shadow(52, 22); const k = [[32, 90], [70, 90]];
+    ln(circ(30, 91, 7, 6, 10), 1, 1, true); ln(k, 1.1); ln([[60, 90], [60, 96], [64, 96]], 0.9); ln([[67, 90], [67, 95]], 0.9);
+    fl(circ(30, 91, 7, 6, 10).concat([[37, 91]]), 'rgba(196,150,70,0.5)'); thread([[24, 88], [18, 82], [13, 84], [20, 90]]);
+  } else if (fd.kind === 'notebook') {
+    shadow(50, 26); const b = [[26, 86], [74, 84], [76, 99], [24, 100]];
+    fl(b, '#6a4630'); hatch(b, 20, 80, 80, 100, 3, 0.35); ln(b, 1, 1, true);
+    fl([[28, 84], [72, 82], [74, 85], [27, 87]], '#efe4cc'); pn([[29, 85.5], [72, 83.6]], 0.5);
+    thread([[56, 84], [57, 100], [60, 104]]); ln([[50, 85], [51, 99]], 0.6);
+  } else if (fd.kind === 'plate') {
+    shadow(50, 24); const c = [[28, 82], [72, 82], [72, 100], [28, 100]]; fl(c, '#5a3a26'); ln(c, 1, 1, true);
+    const m = [[32, 85], [68, 85], [68, 97], [32, 97]]; fl(m, '#c9a35a'); const pl = [[35, 87], [65, 87], [65, 95], [35, 95]]; fl(pl, inPhoto ? '#d8dde4' : '#b9c4cf');
+    pn([[38, 94], [48, 88]], 0.5, 1.2, '255,255,255'); ln(pl, 0.6, 1, true); thread([[26, 91], [74, 91]]); thread([[74, 91], [80, 86], [82, 92]]);
+  } else if (fd.kind === 'prism') {
+    shadow(50, 24); const cloth = [[22, 99], [34, 90], [66, 88], [80, 98]]; fl(cloth, 'rgba(240,232,210,0.95)'); ln(cloth, 0.6, 1, true);
+    const br = [[38, 76], [56, 76], [56, 93], [38, 93]]; fl(br, '#c9a24a'); hatch(br, 36, 74, 58, 94, 2.6, 0.35); ln(br, 0.9, 1, true);
+    const tri = [[56, 78], [70, 85], [56, 92]]; fl(tri, 'rgba(190,220,235,0.85)'); ln(tri, 0.8, 1, true); pn([[58, 81], [65, 85]], 0.8, 1.2, '255,255,255');
+    thread([[37, 84], [30, 88], [26, 86]]);
+  } else if (fd.kind === 'letter') {
+    shadow(50, 24); const e = [[28, 80], [70, 76], [73, 99], [30, 100]]; fl(e, '#efe3c8'); ln(e, 0.9, 1, true);
+    pn([[28, 80], [50, 91], [70, 76]], 0.7); fl(circ(50, 91, 4.4), '#b8312a'); ln(circ(50, 91, 4.4), 0.5, 1, true);
+    pn([[36, 95], [60, 93.5]], 0.5, 0.8, '60,52,70');
+  }
+  g.restore();
+}
+// The mirror-maker's long looking-glass, propped on the street on the mirror pages: it shows the page reversed,
+// which is exactly how the plate will see it. (It reflects the last frame drawn, so it shows the boy too.)
+let mirrorSrc = null;
+function drawLookingGlass(g, time) {
+  const gl = LX_LEVELS[levelIdx].glass; if (!gl || !mirrorSrc) return;
+  const [gx, gb, gw, gh] = gl, x0 = gx * C, x1 = (gx + gw) * C, y1 = (gb + 1) * C - C * 0.04, y0 = y1 - gh * C;
+  const fx = C * 0.1, ix0 = x0 + fx, ix1 = x1 - fx, iy0 = y0 + fx, iy1 = y1 - fx * 1.6;
+  g.save(); g.beginPath(); g.rect(ix0, iy0, ix1 - ix0, iy1 - iy0); g.clip();
+  g.fillStyle = '#d7dde2'; g.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+  // the whole page, reversed, fitted into the glass
+  const W = L.W * C, H = L.H * C, sc = Math.max((ix1 - ix0) / W, (iy1 - iy0) / H) * 1.02, dw = W * sc, dh = H * sc;
+  g.save(); g.translate((ix0 + ix1) / 2, (iy0 + iy1) / 2); g.scale(-1, 1); g.globalAlpha = 0.85; g.drawImage(mirrorSrc, -dw / 2, -dh / 2, dw, dh); g.restore();
+  g.fillStyle = 'rgba(200,215,228,0.25)'; g.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+  g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = C * 0.06;     // glints across the silvering
+  for (const t of [0.25, 0.38]) { g.beginPath(); g.moveTo(ix0 + (ix1 - ix0) * t, iy1); g.lineTo(ix0 + (ix1 - ix0) * (t + 0.35), iy0); g.stroke(); }
+  g.restore();
+  // the gilt frame and its foot, drawn like the rest of the page
+  const k = K(17), wi = lineW('ink'), wp = lineW('pencil');
+  g.fillStyle = 'rgba(200,160,70,0.75)';
+  g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.rect(ix0, iy0, ix1 - ix0, iy1 - iy0); g.fill('evenodd');
+  sPoly(g, k, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true, 0.9, wi, 1, '70,50,20');
+  sPoly(g, k, [[ix0, iy0], [ix1, iy0], [ix1, iy1], [ix0, iy1]], true, 0.7, wp, 1, '70,50,20');
+  sPoly(g, k, [[(x0 + x1) / 2 - C * 0.3, y0], [(x0 + x1) / 2, y0 - C * 0.22], [(x0 + x1) / 2 + C * 0.3, y0]], false, 0.85, wp * 1.2, 1, '70,50,20');   // crest
+  sLine(g, k, x1 - C * 0.1, y0 + C * 0.3, x1 + C * 0.35, y1 + C * 0.02, 0.8, wi, '60,45,30');   // the prop behind it
+}
+// A real door, where one makes sense: a stone arch, a planked door, a lit fanlight.
 function drawDoor(g, time) {
   if (!L.goal) return;
   const [gx, gy] = L.goal, x = gx * C, y = gy * C;
@@ -1179,7 +1253,7 @@ function drawRaw(g, time, plate) {
   if (L.self) drawStandCamera(g, time, !!plate);
   drawBoxes(g);
   if (!plate) drawPaths(g);
-  drawDoor(g, time);
+  drawGoal(g, time, !!plate);
   if (plate) drawPhoto(g, plate, time); else drawObjects(g, prevF, S.f, phi, 1, time);
 }
 // A photograph is a still object from the 1840s, not the drawing coming to life: no boil, no colour.
@@ -1252,7 +1326,12 @@ function render(time) {
   }
   if (inPhoto && !previewing()) drawPrintFrame(g, W, H);
   boilStep = live;
+  if (!still && L.mirror) drawLookingGlass(g, time);
   drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, still);
+  if (L.mirror && !still) {      // keep this frame for the looking-glass to reflect next time
+    if (!mirrorSrc || mirrorSrc.width !== (view.width >> 2)) { mirrorSrc = document.createElement('canvas'); mirrorSrc.width = view.width >> 2; mirrorSrc.height = view.height >> 2; }
+    mirrorSrc.getContext('2d').drawImage(view, 0, 0, mirrorSrc.width, mirrorSrc.height);
+  }
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
   if (S.dead) { const k = K(6); g.fillStyle = 'rgba(160,40,30,0.12)'; g.fillRect(0, 0, W, H); sLine(g, k, W * 0.1, H * 0.15, W * 0.9, H * 0.85, 0.5, lineW('ink') * 2, '160,40,30'); }
 }
