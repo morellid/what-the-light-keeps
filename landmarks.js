@@ -1,215 +1,242 @@
 // Paris, 1839, as your father sketched it: one landmark behind each page of the notebook.
-// Each landmark is drawn in its own units (x across, v UP from the ground at 0), by the
-// stroke helpers of index.html (sLine, hatchIn, pathPts), so it boils with the rest of the page.
-// Only things that stood in spring 1839: Notre-Dame without its spire (gone 1786, rebuilt 1859),
-// Saint-Sulpice with one tower unfinished, the Luxor obelisk (1836), the Arc de Triomphe (1836).
+//
+// Each landmark is a small 3D model (metres: x right, y up, z away from the viewer) seen in
+// two-point perspective from street level, the way an architect sketches: verticals stay vertical,
+// the sides recede. It is drawn with the notebook's pencil strokes (sLine, hatchIn), lit from the
+// upper left: lit faces stay paper, faces turned away get a graphite wash and hatching, openings are
+// deep cross-hatch. Facets of round things (towers, drums, domes) shade one by one, so they turn in
+// the light. Every variant of the page redraws it with new strokes, so it boils like the rest.
+//
+// Only what stood in spring 1839: Notre-Dame without its spire (gone 1786, rebuilt 1859), Saint-Sulpice
+// with its south tower unfinished, the Luxor obelisk and the Arc de Triomphe (both 1836).
 (function (root) {
   const PI = Math.PI;
-  const LANDMARKS = {
-    'notre-dame': { w: 100, h: 76, place: 'Notre-Dame', draw(d) {
-      const T = [[6, 0], [34, 0], [34, 72], [6, 72]], T2 = [[66, 0], [94, 0], [94, 72], [66, 72]];
-      d.knock([[6, 0], [94, 0], [94, 72], [66, 72], [66, 52], [34, 52], [34, 72], [6, 72]]);
-      d.poly(T); d.poly(T2); d.line([[34, 52], [66, 52]]); d.line([[34, 49], [66, 49]], 0.6);
-      for (const u of [6, 94]) d.line([[u + (u < 50 ? 4 : -4), 0], [u + (u < 50 ? 4 : -4), 72]], 0.35);   // buttresses
-      for (const [a, b] of [[6, 34], [66, 94]]) {
-        for (let u = a + 1; u < b; u += 3) d.line([[u, 72], [u, 74.5], [u + 2, 74.5], [u + 2, 72]], 0.45);   // balustrade
-        for (const o of [4, 15]) { const u0 = a + o, u1 = u0 + 9, p = [[u0, 40], [u0, 60], ...d.arc(u0 + 4.5, 60, 4.5, PI, 0, 6, 5), [u1, 40]];
-          d.poly(p, 0.8); d.hatch(p, 1.3, 0.55); }
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const avg = ps => mul(ps.reduce(add, [0, 0, 0]), 1 / ps.length);
+  const LIGHT = norm([-0.55, 0.6, -0.6]);
+
+  // ---------------- the model ----------------
+  // A prim is a convex solid: its faces hide each other only by back-face culling. Prims paint far to
+  // near. A smooth prim (drum, cone, dome) inks only its silhouette and rims, not its facet edges.
+  function Model() { this.prims = []; }
+  Model.prototype = {
+    prim(faces, smooth = false, extra = {}) {
+      const c = avg(faces.flatMap(f => f.pts));
+      for (const f of faces) {
+        const p = f.pts; f.n = norm(cross(sub(p[1], p[0]), sub(p[p.length - 1], p[0])));
+        if (dot(f.n, sub(avg(p), c)) < 0) f.n = mul(f.n, -1);
       }
-      d.line([[6, 25], [94, 25]], 0.7); d.line([[6, 21], [94, 21]], 0.7);                     // gallery of kings
-      for (let u = 8; u < 93; u += 2.6) d.line([[u, 21.5], [u, 24.5]], 0.35);
-      d.poly(d.arc(50, 37, 9, 0, 2 * PI, 14), 0.9); d.poly(d.arc(50, 37, 3, 0, 2 * PI, 8), 0.6);   // rose
-      for (let i = 0; i < 8; i++) { const t = i * PI / 4; d.line([[50 + Math.cos(t) * 3, 37 + Math.sin(t) * 3], [50 + Math.cos(t) * 9, 37 + Math.sin(t) * 9]], 0.4); }
-      for (const [cu, r] of [[20, 7], [50, 9], [80, 7]]) { const p = [[cu - r, 0], [cu - r, 10], ...d.arc(cu, 10, r, PI, 0, 8, r * 1.1), [cu + r, 0]]; d.line(p); d.hatch(p, 1.4, 0.6); }
-    } },
-    'saint-jacques': { w: 44, h: 100, place: 'Tour Saint-Jacques', draw(d) {
-      d.knock([[10, 0], [34, 0], [34, 86], [10, 86]]);
-      d.rect(10, 0, 34, 86); d.line([[13.5, 0], [13.5, 86]], 0.5); d.line([[30.5, 0], [30.5, 86]], 0.5);
-      for (const v of [28, 54, 76, 86]) d.line([[9, v], [35, v]], 0.7);
-      for (const v0 of [32, 58]) { const p = [[16, v0], [28, v0], [28, v0 + 12], [22, v0 + 17], [16, v0 + 12]]; d.poly(p, 0.8); d.hatch(p, 1.1, 0.6); }
-      for (const u of [10, 34, 13.5, 30.5]) d.line([[u - 1.2, 86], [u, 96], [u + 1.2, 86]], 0.8);      // pinnacles
-      d.line([[22, 86], [22, 90]]); d.poly(d.arc(22, 92, 1.6, 0, 2 * PI, 6)); d.line([[22, 90], [20, 87]], 0.6); d.line([[22, 90], [24, 87.5]], 0.6);  // the saint on top
-      for (let v = 4; v < 26; v += 4) d.line([[16, v], [28, v]], 0.25);
-    } },
-    'canal': { w: 100, h: 46, place: 'Canal Saint-Martin', draw(d) {
-      d.line([[0, 7], [100, 7]], 0.6); for (let u = 4; u < 96; u += 7) d.line([[u, 4.5], [u + 3 + (u % 3), 4.5]], 0.3);
-      d.line([[8, 0], [20, 22], [80, 22], [92, 0]]); d.line([[20, 26], [80, 26]], 0.8); d.line([[8, 4], [20, 26]], 0.7); d.line([[80, 26], [92, 4]], 0.7);
-      for (let u = 22; u < 80; u += 3) d.line([[u, 22], [u, 26]], 0.35);
-      d.line(d.arc(50, 4, 30, PI * 0.88, PI * 0.12, 12, 16), 0.9); d.line(d.arc(50, 4, 27, PI * 0.86, PI * 0.14, 12, 13.5), 0.5);
-      for (let i = 1; i < 6; i++) { const u = 23 + i * 9; d.line([[u, 22], [u, 22 - 3 - Math.sin(i / 6 * PI) * 4]], 0.35); }
-      for (const [u, r] of [[2, 11], [99, 13]]) d.tree(u, 0, r);
-    } },
-    'boulevard': { w: 100, h: 72, place: 'Boulevard du Temple', draw(d) {
-      d.knock([[0, 0], [100, 0], [100, 58], [70, 58], [68, 52], [50, 63], [32, 52], [30, 56], [0, 56]]);
-      d.rect(0, 0, 30, 56); d.wins(3, 27, 18, 50, 4, 4); for (let u = 2; u < 30; u += 7) { const p = [[u, 0], [u, 9], ...d.arc(u + 2.5, 9, 2.5, PI, 0, 5), [u + 5, 0]]; d.line(p, 0.7); d.hatch(p, 1.1, 0.5); }
-      d.rect(32, 0, 68, 52); d.poly([[30, 52], [50, 63], [70, 52]]); d.line([[32, 46], [68, 46]], 0.7); d.cols(35, 65, 5, 6, 46);
-      d.line([[30, 3], [70, 3]], 0.6); d.line([[29, 6], [71, 6]], 0.6);
-      d.rect(70, 0, 100, 58); d.wins(73, 97, 16, 52, 4, 4); d.line([[70, 14], [100, 14]], 0.5);
-      for (const [u, r] of [[18, 12], [84, 12]]) d.tree(u, 0, r);
-      d.label(50, 48.5, 'THÉÂTRE');
-    } },
-    'pont-neuf': { w: 100, h: 56, place: 'Pont Neuf', draw(d) {
-      d.line([[0, 4], [100, 4]], 0.5);
-      d.line([[0, 20], [100, 20]]); d.line([[0, 24], [100, 24]], 0.8); for (let u = 1; u < 100; u += 2.4) d.line([[u, 20], [u, 24]], 0.25);
-      for (const cu of [10, 30, 70, 90]) { const p = [[cu - 8, 0], [cu - 8, 8], ...d.arc(cu, 8, 8, PI, 0, 8, 9), [cu + 8, 0]]; d.line(p); d.hatch(p, 1.5, 0.5); }
-      d.line([[38, 0], [38, 20]], 0.7); d.line([[62, 0], [62, 20]], 0.7);
-      d.knock([[42, 24], [58, 24], [58, 54], [42, 54]]);
-      d.rect(44, 24, 56, 33, 0.9); d.line([[43, 33], [57, 33]], 0.8);                          // pedestal
-      const horse = [[42.5, 40], [44, 43], [52, 43.5], [55, 46], [57, 49], [58.5, 48], [57, 44], [55, 41], [53, 39.5], [45, 39.5]];
-      d.poly(horse); d.hatch(horse, 1.0, 0.35);
-      for (const [a, b] of [[45, 33], [47, 33.5], [53, 33], [55, 35]]) d.line([[a, 40], [b, b === 35 ? 37 : 33.3]], 0.9);   // legs
-      d.line([[42.5, 40], [41, 36]], 0.6);                                                            // tail
-      d.poly([[48, 43], [50.5, 43], [50.5, 49], [48.5, 49]], 0.9); d.poly(d.arc(49.5, 50.5, 1.3, 0, 2 * PI, 6)); d.line([[50.5, 47], [53, 46]], 0.7);  // King Henri
-    } },
-    'hotel-de-ville': { w: 100, h: 66, place: 'Hôtel de Ville', draw(d) {
-      d.knock([[0, 0], [100, 0], [100, 52], [82, 52], [82, 44], [58, 44], [58, 62], [42, 62], [42, 44], [18, 44], [18, 52], [0, 52]]);
-      d.rect(0, 0, 100, 36); d.line([[0, 18], [100, 18]], 0.5);
-      d.poly([[0, 36], [3, 52], [15, 52], [18, 36]]); d.poly([[82, 36], [85, 52], [97, 52], [100, 36]]); d.line([[18, 36], [22, 44], [78, 44], [82, 36]], 0.8);
-      d.rect(42, 36, 58, 50); d.poly(d.arc(50, 44, 3.5, 0, 2 * PI, 10)); d.line([[50, 44], [50, 46.5]], 0.6); d.line([[50, 44], [52, 44]], 0.6);
-      d.line([[42, 50], ...d.arc(50, 50, 8, PI, 0, 8, 8), [58, 50]]); d.line([[50, 58], [50, 63]]); d.poly(d.arc(50, 63.5, 1, 0, 2 * PI, 5), 0.8);
-      d.wins(3, 40, 4, 32, 6, 2); d.wins(60, 97, 4, 32, 6, 2); d.wins(4, 14, 40, 48, 2, 1); d.wins(86, 96, 40, 48, 2, 1);
-      const door = [[46, 0], [46, 10], ...d.arc(50, 10, 4, PI, 0, 6), [54, 0]]; d.line(door); d.hatch(door, 1, 0.6);
-    } },
-    'conciergerie': { w: 100, h: 70, place: "Quai de l'Horloge", draw(d) {
-      d.knock([[16, 0], [92, 0], [92, 68], [74, 68], [74, 40], [56, 40], [56, 64], [16, 64]]);
-      for (const a of [18, 38]) { d.line([[a, 0], [a, 44]]); d.line([[a + 16, 0], [a + 16, 44]]); d.line([[a - 1, 44], [a + 17, 44]], 0.8); d.line([[a - 1, 44], [a + 8, 64], [a + 17, 44]]);
-        d.hatch([[a + 8, 64], [a + 17, 44], [a + 11, 44]], 1.2, 0.5); for (let v = 8; v < 42; v += 9) d.line([[a + 6, v], [a + 6, v + 4]], 0.5); }
-      d.rect(74, 0, 90, 54); d.poly([[73, 54], [82, 68], [91, 54]]); d.rect(76, 30, 88, 42, 0.8); d.poly(d.arc(82, 36, 4, 0, 2 * PI, 10), 0.8);
-      for (let i = 0; i < 12; i++) { const t = i * PI / 6; d.line([[82 + Math.cos(t) * 3.2, 36 + Math.sin(t) * 3.2], [82 + Math.cos(t) * 4, 36 + Math.sin(t) * 4]], 0.4); }
-      d.rect(56, 0, 74, 34, 0.8); for (const u of [59, 66]) { const p = [[u, 12], [u + 4, 12], [u + 4, 22], [u + 2, 25], [u, 22]]; d.line(p.concat([p[0]]), 0.6); d.hatch(p, 1, 0.5); }
-      d.line([[0, 3], [100, 3]], 0.5); for (let u = 20; u < 92; u += 5) d.line([[u, 1.5], [u + 2.5, 1.5]], 0.3);
-    } },
-    'louvre': { w: 100, h: 46, place: 'Louvre, the colonnade', draw(d) {
-      d.knock([[0, 0], [100, 0], [100, 38], [60, 38], [50, 45], [40, 38], [0, 38]]);
-      d.rect(0, 0, 100, 14); d.wins(3, 97, 4, 11, 14, 1);
-      d.line([[0, 14], [100, 14]]); d.line([[0, 32], [100, 32]]); d.line([[0, 36], [100, 36]], 0.8); d.line([[0, 38], [100, 38]], 0.6);
-      for (let u = 4; u < 97; u += 8) { d.line([[u, 14], [u, 32]], 0.7); d.line([[u + 2, 14], [u + 2, 32]], 0.7); }
-      d.hatch([[0, 15], [100, 15], [100, 31], [0, 31]], 2.2, 0.25);
-      d.poly([[38, 38], [50, 45], [62, 38]]); for (let u = 2; u < 99; u += 3) d.line([[u, 36], [u, 38]], 0.3);
-    } },
-    'pont-des-arts': { w: 100, h: 68, place: 'Pont des Arts', draw(d) {
-      d.knock([[15, 14], [85, 14], [85, 30], [62, 30], [62, 44], [56, 58], [53, 66], [47, 66], [44, 58], [38, 44], [38, 30], [15, 30]]);
-      d.rect(15, 14, 85, 30, 0.6); d.wins(18, 82, 18, 27, 10, 1);
-      d.rect(38, 30, 62, 44, 0.8); d.cols(40, 60, 6, 31, 43);
-      const dome = [[38, 44], ...d.arc(50, 44, 12, PI, 0, 12, 13), [62, 44]]; d.line(dome); d.hatch(dome.concat([[38, 44]]), 1.6, 0.3, -0.5);
-      d.rect(47.5, 57, 52.5, 64, 0.8); d.line([[47, 64], [50, 67], [53, 64]], 0.8);
-      d.line([[0, 14], [100, 14]]); d.line([[0, 17], [100, 17]], 0.7); for (let u = 1; u < 100; u += 2) d.line([[u, 14], [u, 17]], 0.25);
-      for (let i = 0; i < 9; i++) { const a = 1 + i * 11; d.line(d.arc(a + 5.5, 6, 5.5, PI, 0, 6, 6), 0.7); d.line([[a, 0], [a, 7]], 0.6); }
-      d.line([[100, 0], [100, 7]], 0.6); d.line([[0, 2], [100, 2]], 0.4);
-    } },
-    'palais-royal': { w: 100, h: 50, place: 'Palais-Royal', draw(d) {
-      d.knock([[0, 0], [100, 0], [100, 46], [0, 46]]);
-      d.line([[0, 46], [100, 46]], 0.7); d.line([[0, 42], [100, 42]], 0.5); d.line([[0, 24], [100, 24]]);
-      for (let i = 0; i < 7; i++) { const a = 1 + i * 14.1, p = [[a + 2, 0], [a + 2, 12], ...d.arc(a + 7, 12, 5, PI, 0, 8, 6), [a + 12, 0]]; d.line(p); d.hatch(p, 1.4, 0.45);
-        d.line([[a + 7, 18], [a + 7, 14]], 0.5); d.poly([[a + 6, 14], [a + 8, 14], [a + 7.6, 11], [a + 6.4, 11]], 0.7);
-        d.rect(a + 4.5, 28, a + 9.5, 38, 0.6); d.line([[a + 1, 24], [a + 1, 42]], 0.4); }
-    } },
-    'saint-sulpice': { w: 100, h: 86, place: 'Saint-Sulpice', draw(d) {
-      d.knock([[4, 0], [96, 0], [96, 66], [74, 66], [74, 45], [26, 45], [26, 82], [4, 82]]);
-      d.rect(4, 0, 26, 45); d.rect(74, 0, 96, 45); d.line([[26, 0], [26, 45]]); d.line([[74, 0], [74, 45]]);
-      d.cols(28, 72, 8, 0, 22); d.line([[24, 22], [76, 22]]); d.line([[24, 25], [76, 25]], 0.8); d.cols(28, 72, 8, 25, 42); d.line([[24, 42], [76, 42]]); d.line([[24, 45], [76, 45]], 0.8);
-      d.hatch([[26, 1], [74, 1], [74, 21], [26, 21]], 2.4, 0.25);
-      d.rect(6, 45, 24, 66); d.cols(8, 22, 4, 46, 64, 0.6); d.line([[5, 66], [25, 66]]);
-      d.poly([[8, 66], [22, 66], [21, 80], [9, 80]], 0.9); d.line([[8, 80], [22, 80]]); d.hatch([[8, 66], [22, 66], [21, 80], [9, 80]], 1.6, 0.3);
-      d.rect(76, 45, 94, 66); d.cols(78, 92, 4, 46, 64, 0.6); d.line([[75, 66], [95, 66]], 0.8);   // unfinished: flat, no crown
-      for (let u = 76; u < 94; u += 3) d.line([[u, 66], [u + 1.5, 68 + (u % 2)]], 0.25);
-    } },
-    'bourse': { w: 100, h: 50, place: 'La Bourse', draw(d) {
-      d.knock([[2, 0], [98, 0], [98, 46], [2, 46]]);
-      for (let i = 0; i < 3; i++) d.line([[2 + i * 2, 2 * i], [98 - i * 2, 2 * i]], 0.7);
-      d.line([[6, 6], [94, 6]]);
-      for (let u = 8; u < 93; u += 6) { d.line([[u, 6], [u, 36]], 0.8); d.line([[u + 2.2, 6], [u + 2.2, 36]], 0.8); }
-      d.hatch([[8, 7], [93, 7], [93, 35], [8, 35]], 2.0, 0.28);
-      d.rect(5, 36, 95, 42); d.line([[6, 39], [94, 39]], 0.4); d.rect(8, 42, 92, 46, 0.7);
-      d.label(50, 37.2, 'BOURSE');
-    } },
-    'concorde': { w: 64, h: 100, place: 'Place de la Concorde', draw(d) {
-      d.knock([[22, 0], [42, 0], [42, 18], [36, 18], [34, 92], [32, 98], [30, 92], [28, 18], [22, 18]]);
-      d.rect(22, 0, 42, 18); d.line([[21, 14], [43, 14]], 0.6); d.line([[21, 4], [43, 4]], 0.6);
-      d.poly([[27.5, 18], [36.5, 18], [34.2, 92], [29.8, 92]]); d.poly([[29.8, 92], [32, 98], [34.2, 92]]);
-      for (let v = 24; v < 88; v += 3.5) { const u = 30 + (v % 7 > 3 ? 0.4 : 1.2); d.line([[u, v], [u + 1.6 + (v % 2), v + 0.6]], 0.35); d.line([[32.6, v + 1], [33.6, v + 1.8]], 0.3); }
-      for (const u of [6, 58]) { d.line([[u - 1, 0], [u - 1, 34]], 0.8); d.line([[u + 1, 0], [u + 1, 34]], 0.8); d.poly([[u - 3, 34], [u + 3, 34], [u + 2, 40], [u - 2, 40]], 0.8); d.line([[u - 2.5, 40], [u, 43], [u + 2.5, 40]], 0.7); }
-    } },
-    'arc': { w: 100, h: 78, place: "Arc de Triomphe de l'Étoile", draw(d) {
-      d.knock([[6, 0], [94, 0], [94, 76], [6, 76]]);
-      d.rect(6, 0, 94, 76); d.line([[5, 62], [95, 62]]); d.line([[5, 66], [95, 66]], 0.8); d.line([[6, 72], [94, 72]], 0.4);
-      const arch = [[32, 0], [32, 32], ...d.arc(50, 32, 18, PI, 0, 12, 18), [68, 32], [68, 0]]; d.line(arch); d.hatch(arch, 1.4, 0.55);
-      d.line([[30, 0], [30, 32], ...d.arc(50, 32, 20, PI, 0, 12, 20), [70, 32], [70, 0]], 0.5);
-      for (const u of [10, 74]) { d.rect(u, 10, u + 16, 30, 0.5); for (let i = 0; i < 5; i++) d.line([[u + 3 + i * 2.5, 12 + (i % 2) * 2], [u + 4 + i * 2.5, 26 - (i % 3) * 2]], 0.35); }
-      for (let u = 8; u < 93; u += 4) d.line([[u, 66], [u + 1, 72]], 0.2);
-    } },
-    'pantheon': { w: 100, h: 92, place: 'Panthéon', draw(d) {
-      d.knock([[10, 0], [90, 0], [90, 40], [66, 46], [66, 66], [62, 78], [54, 84], [54, 90], [46, 90], [46, 84], [38, 78], [34, 66], [34, 46], [10, 40]]);
-      d.rect(10, 0, 90, 40, 0.5); d.cols(20, 80, 6, 0, 32); d.line([[17, 32], [83, 32]]); d.line([[17, 35], [83, 35]], 0.8);
-      d.poly([[17, 35], [50, 46], [83, 35]]); d.hatch([[20, 1], [80, 1], [80, 31], [20, 31]], 2.2, 0.25);
-      d.rect(34, 46, 66, 66, 0.8); d.cols(36, 64, 8, 47, 64, 0.6); d.line([[33, 66], [67, 66]]);
-      const dome = [[35, 66], ...d.arc(50, 66, 15, PI, 0, 12, 13), [65, 66]]; d.line(dome); d.hatch(dome.concat([[35, 66]]), 1.8, 0.28, -0.5);
-      d.rect(47, 79, 53, 86, 0.8); d.line([[46.5, 86], [50, 91], [53.5, 86]], 0.8);
-    } },
-    'barriere': { w: 100, h: 46, place: "Barrière d'Enfer", draw(d) {
-      for (const a of [2, 64]) {
-        d.knock([[a, 0], [a + 34, 0], [a + 34, 38], [a, 38]]);
-        d.rect(a, 0, a + 34, 34); d.line([[a - 1, 34], [a + 35, 34]]); d.rect(a + 2, 34, a + 32, 38, 0.7);
-        for (let v = 4; v < 30; v += 4) d.line([[a, v], [a + 34, v]], 0.25);
-        const door = [[a + 11, 0], [a + 11, 14], ...d.arc(a + 17, 14, 6, PI, 0, 8, 7), [a + 23, 0]]; d.line(door); d.hatch(door, 1.2, 0.7);
-        d.cols(a + 4, a + 30, 4, 0, 22, 0.5);
-      }
-      for (let u = 37; u < 64; u += 2.2) d.line([[u, 0], [u, 18]], 0.5); d.line([[36, 16], [64, 16]], 0.6); d.line([[36, 4], [64, 4]], 0.6);
-    } },
-    'montmartre': { w: 100, h: 74, place: 'Montmartre', draw(d) {
-      const hill = [[0, 6], [18, 20], [40, 36], [55, 40], [72, 34], [88, 22], [100, 14]]; d.line(hill, 0.8);
-      d.hatch([[0, 0], [0, 6], [18, 20], [40, 36], [55, 40], [72, 34], [88, 22], [100, 14], [100, 0]], 2.4, 0.18);
-      for (const [x, v, s] of [[48, 39, 1], [74, 33, 0.7], [16, 18, 0.5]]) d.mill(x, v, s);
-      for (let i = 0; i < 6; i++) d.line([[22 + i * 5, 10 + i * 1.5], [24 + i * 5, 6 + i * 1.5]], 0.3);   // quarry scars
-    } },
+      const P = Object.assign({ faces, smooth, c }, extra); this.prims.push(P); return P;
+    },
+    // a block from 4 bottom and 4 top corners: front-left, front-right, back-right, back-left
+    block(b, t, dec = {}, o = {}) {
+      const F = (pts, name) => ({ pts, dec: dec[name], tone: o.tone });
+      const faces = [F([b[0], b[1], t[1], t[0]], 'front'), F([b[1], b[2], t[2], t[1]], 'right'), F([b[2], b[3], t[3], t[2]], 'back'), F([b[3], b[0], t[0], t[3]], 'left')];
+      if (!o.noTop) faces.push(F([t[0], t[1], t[2], t[3]], 'top'));
+      return this.prim(faces, false, o);
+    },
+    box(x0, x1, y0, y1, z0, z1, dec, o) {
+      return this.block([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], dec, o);
+    },
+    frustum(cx, cz, w0, d0, w1, d1, y0, y1, dec, o) {
+      const r = (w, d, y) => [[cx - w / 2, y, cz - d / 2], [cx + w / 2, y, cz - d / 2], [cx + w / 2, y, cz + d / 2], [cx - w / 2, y, cz + d / 2]];
+      return this.block(r(w0, d0, y0), r(w1, d1, y1), dec, o);
+    },
+    roofX(x0, x1, y, h, z0, z1, o = {}) {        // ridge along x; hip > 0 slopes the ends
+      const zm = (z0 + z1) / 2, a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1], hp = o.hip || 0, r0 = [x0 + hp, y + h, zm], r1 = [x1 - hp, y + h, zm];
+      return this.prim([{ pts: [a, b, r1, r0], dec: o.front }, { pts: [b, c, r1] }, { pts: [c, d, r0, r1] }, { pts: [d, a, r0], dec: o.left }], false, o);
+    },
+    roofZ(x0, x1, y, h, z0, z1, o = {}) {        // ridge along z: gable end to the front
+      const xm = (x0 + x1) / 2, a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1], hp = o.hip || 0, r0 = [xm, y + h, z0 + hp], r1 = [xm, y + h, z1 - hp];
+      return this.prim([{ pts: [a, b, r0], dec: o.front }, { pts: [b, c, r1, r0], dec: o.right }, { pts: [c, d, r1] }, { pts: [d, a, r0, r1] }], false, o);
+    },
+    pyramid(x0, x1, z0, z1, y, h, o = {}) { const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, ap = [xm, y + h, zm], a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1];
+      return this.prim([{ pts: [a, b, ap], dec: o.front }, { pts: [b, c, ap] }, { pts: [c, d, ap] }, { pts: [d, a, ap] }], false, o); },
+    cyl(cx, cz, r, y0, y1, n = 14, o = {}) {
+      const faces = [], ang = i => (i / n) * 2 * PI + (o.rot || 0), p = (a, y) => [cx + Math.sin(a) * r, y, cz - Math.cos(a) * r];
+      for (let i = 0; i < n; i++) faces.push({ pts: [p(ang(i), y0), p(ang(i + 1), y0), p(ang(i + 1), y1), p(ang(i), y1)], ring: [i, n], kind: 'drum', dec: o.dec, fi: i });
+      if (o.top !== false) faces.push({ pts: Array.from({ length: n }, (_, i) => p(ang(i), y1)), cap: true });
+      return this.prim(faces, true, o);
+    },
+    cone(cx, cz, r, y0, h, n = 14, o = {}) {
+      const faces = [], ap = [cx, y0 + h, cz], p = a => [cx + Math.sin(a) * r, y0, cz - Math.cos(a) * r];
+      for (let i = 0; i < n; i++) faces.push({ pts: [p(i / n * 2 * PI), p((i + 1) / n * 2 * PI), ap], ring: [i, n], kind: 'cone' });
+      return this.prim(faces, true, o);
+    },
+    dome(cx, cz, r, y0, hy = 1, o = {}) {
+      const faces = [], nl = o.nlon || 18, nt = o.nlat || 6;
+      const p = (lo, la) => { const a = lo / nl * 2 * PI, b = la / nt * PI / 2; return [cx + Math.sin(a) * Math.cos(b) * r, y0 + Math.sin(b) * r * hy, cz - Math.cos(a) * Math.cos(b) * r]; };
+      for (let j = 0; j < nt; j++) for (let i = 0; i < nl; i++)
+        faces.push({ pts: j === nt - 1 ? [p(i, j), p(i + 1, j), p(i, nt)] : [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], ring: [i, nl], lat: j, nlat: nt, kind: 'dome', rib: o.ribs && i % o.ribs === 0 });
+      return this.prim(faces, true, o);
+    },
+    column(x, z, r, y0, y1, o = {}) {      // shaft with a square base and abacus
+      this.box(x - r * 1.25, x + r * 1.25, y0, y0 + r * 0.6, z - r * 1.25, z + r * 1.25);
+      this.cyl(x, z, r, y0 + r * 0.6, y1 - r * 0.7, o.n || 8, { top: false, fluted: true });
+      this.box(x - r * 1.35, x + r * 1.35, y1 - r * 0.7, y1, z - r * 1.35, z + r * 1.35);
+    },
+    extrude(xz, y0, y1, o = {}) {   // a convex footprint (x,z pairs, clockwise seen from above) raised from y0 to y1
+      const n = xz.length, faces = [];
+      for (let i = 0; i < n; i++) { const [ax, az] = xz[i], [bx, bz] = xz[(i + 1) % n]; faces.push({ pts: [[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], dec: o.dec, tone: o.tone }); }
+      if (o.top !== false) faces.push({ pts: xz.map(([x, z]) => [x, y1, z]) });
+      return this.prim(faces, !!o.smooth, o);
+    },
+    // something drawn flat in screen space at a 3D point (trees, statues, a horse, sails)
+    sprite(at, draw, size = [4, 4], o = {}) { this.prims.push(Object.assign({ sprite: { at, draw, size }, c: at, faces: [] }, o)); },
   };
 
-  // The painter: maps landmark units onto the page and draws with the notebook's pencil.
+  // ---------------- the drawing ----------------
   function paintLandmark(g, k, spec, W, H, C, tools) {
     const { sLine, hatchIn, pathPts, lineW, PAPER } = tools;
     const def = LANDMARKS[spec.id]; if (!def) return;
-    // fit the drawing into the biggest open stretch of sky on the page (stone always hides what is behind it)
+    const M = new Model(); def.build(M);
+    const cam = Object.assign({ yaw: 0.42, eye: 1.7, dist: 2.4 }, def.cam || {});
+    let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const P of M.prims) for (const f of P.faces) for (const p of f.pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
+    const mx = cam.cx != null ? cam.cx : (lo[0] + hi[0]) / 2, mz = cam.cz != null ? cam.cz : lo[2];
+    const size = Math.max(hi[0] - lo[0], hi[1] - lo[1]), Dc = cam.dist * size, cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+    const rot = p => { const x = p[0] - mx, z = p[2] - mz; return [x * cs + z * sn, p[1] - cam.eye, -x * sn + z * cs + Dc]; };
+    const proj = p => { const r = rot(p); return [r[0] * Dc / r[2], r[1] * Dc / r[2] + cam.eye, r[2]]; };
+    const rotN = n => [n[0] * cs + n[2] * sn, n[1], -n[0] * sn + n[2] * cs];
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    const grow = q => { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); };
+    for (const P of M.prims) { for (const f of P.faces) for (const p of f.pts) grow(proj(p));
+      if (P.sprite) { const q = proj(P.sprite.at), sc = Dc / q[2]; grow([q[0] - P.sprite.size[0] * sc / 2, q[1]]); grow([q[0] + P.sprite.size[0] * sc / 2, q[1] + P.sprite.size[1] * sc]); } }
+    const pw = u1 - u0, ph = v1 - v0;
+    // fit into the biggest open stretch of sky on the page (stone always hides what is behind it)
     let best = null;
-    if (tools.grid) {
+    if (tools.grid && spec.rect) { const cell = W / tools.grid.gw, [x0, y0, x1, y1] = spec.rect;
+      best = { sc: Math.min((x1 - x0) * cell / pw, (y1 - y0) * cell * 0.9 / ph), cx: (x0 + x1) / 2 * cell, base: y1 * cell, top: y0 * cell, left: x0 * cell, wpx: (x1 - x0) * cell }; }
+    else if (tools.grid) {
       const { gw, gh, air } = tools.grid, cell = W / gw;
       for (let y1 = 1; y1 <= gh; y1++) for (let x0 = 0; x0 < gw; x0++) for (let x1 = x0 + 1; x1 <= gw; x1++) {
         let y0 = y1; while (y0 > 0) { let ok = true; for (let x = x0; x < x1; x++) if (!air(x, y0 - 1)) { ok = false; break; } if (!ok) break; y0--; }
         if (y0 === y1) break;
-        const sc = Math.min((x1 - x0) * cell / def.w, (y1 - y0) * cell * 0.92 / def.h), mid = Math.abs((x0 + x1) / 2 - (spec.x != null ? spec.x : 0.5) * gw);
-        if (!best || sc > best.sc * 1.04 || (sc > best.sc * 0.96 && mid < best.mid)) best = { sc, mid, cx: (x0 + x1) / 2 * cell, base: y1 * cell };
+        const sc = Math.min((x1 - x0) * cell / pw, (y1 - y0) * cell * 0.88 / ph), mid = Math.abs((x0 + x1) / 2 - (spec.x != null ? spec.x : 0.5) * gw);
+        const r = { sc, mid, cx: (x0 + x1) / 2 * cell, base: y1 * cell, top: y0 * cell, left: x0 * cell, wpx: (x1 - x0) * cell };
+        if (spec.crop) { if (y1 - y0 >= 2 && (!best || r.wpx > best.wpx || (r.wpx === best.wpx && r.base > best.base))) best = r; }
+        else if (!best || sc > best.sc * 1.04 || (sc > best.sc * 0.96 && mid < best.mid)) best = r;
       }
     }
-    const s = best ? Math.min(best.sc * (spec.w || 0.9), H * 0.95 / def.h) : Math.min(W * 0.62 / def.w, H * 0.92 / def.h);
-    const x0 = (best ? best.cx : W / 2) - def.w * s / 2, y0 = best ? best.base : H;
-    const T = ([u, v]) => [x0 + u * s, y0 - v * s];
-    const A = spec.a || 0.78, w = lineW('pencil') * 1.25;
-    const d = {
-      line(pts, a = 1) { const P = pts.map(T); for (let i = 0; i < P.length - 1; i++) sLine(g, k, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], A * a, w, '52,44,46'); },
-      poly(pts, a = 1) { d.line(pts.concat([pts[0]]), a); },
-      rect(u0, v0, u1, v1, a = 1) { d.poly([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], a); },
-      hatch(pts, gap = 1.6, a = 0.5, slope = 0.6) { hatchIn(g, k, pts.map(T), gap * s, A * a, w * 0.8, slope); },
-      knock(pts) { g.save(); g.fillStyle = PAPER; g.globalAlpha = 0.72; pathPts(g, pts.map(T)); g.fill(); g.restore(); },
-      arc(cu, cv, r, a0, a1, n = 10, ry = r) { return Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [cu + Math.cos(t) * r, cv + Math.sin(t) * ry]; }); },
-      cols(u0, u1, n, v0, v1, a = 0.8) { for (let i = 0; i < n; i++) { const u = u0 + (u1 - u0) * (n === 1 ? 0.5 : i / (n - 1)); d.line([[u - 0.8, v0], [u - 0.8, v1]], a); d.line([[u + 0.8, v0], [u + 0.8, v1]], a); } },
-      wins(u0, u1, v0, v1, nx, ny, a = 0.55) { const cw = (u1 - u0) / nx, ch = (v1 - v0) / ny;
-        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const p = [[u0 + i * cw + cw * 0.25, v0 + j * ch + ch * 0.15], [u0 + i * cw + cw * 0.75, v0 + j * ch + ch * 0.15], [u0 + i * cw + cw * 0.75, v0 + j * ch + ch * 0.8], [u0 + i * cw + cw * 0.25, v0 + j * ch + ch * 0.8]]; d.poly(p, a); if (k() < 0.4) d.hatch(p, 0.9, a * 0.8); } },
-      tree(u, v, r) { d.line([[u, v], [u - 0.4, v + r * 1.2]], 0.8); d.line([[u, v + r * 0.7], [u + r * 0.4, v + r * 1.25]], 0.5);
-        for (let i = 0; i < 9; i++) { const t = i / 9 * 2 * PI, cx = u + Math.cos(t) * r * 0.55, cv = v + r * 1.55 + Math.sin(t) * r * 0.45; d.line(d.arc(cx, cv, r * (0.35 + k() * 0.15), t - 1.2, t + 1.6, 6), 0.5); } },
-      mill(u, v, sc) { const b = (x, y) => [u + x * sc, v + y * sc]; d.poly([b(-5, 0), b(5, 0), b(4, 14), b(-4, 14)], 0.9); d.poly([b(-5, 14), b(0, 19), b(5, 14)], 0.9); d.hatch([b(-5, 0), b(5, 0), b(4, 14), b(-4, 14)], 1.4 * sc, 0.3);
-        const c = b(0, 13); for (let i = 0; i < 4; i++) { const t = 0.4 + i * PI / 2, e = [c[0] + Math.cos(t) * 17 * sc, c[1] + Math.sin(t) * 17 * sc], n = [-Math.sin(t) * 2.4 * sc, Math.cos(t) * 2.4 * sc];
-          d.line([c, e]); const m = [c[0] + Math.cos(t) * 5 * sc, c[1] + Math.sin(t) * 5 * sc]; d.poly([m, e, [e[0] + n[0], e[1] + n[1]], [m[0] + n[0], m[1] + n[1]]], 0.55);
-          for (let j = 1; j < 4; j++) { const q = [m[0] + (e[0] - m[0]) * j / 4, m[1] + (e[1] - m[1]) * j / 4]; d.line([q, [q[0] + n[0], q[1] + n[1]]], 0.35); } } },
-      label(u, v, txt) { const [x, y] = T([u, v]); g.save(); g.font = `600 ${Math.max(7, s * 2.4)}px "Cormorant Garamond", Georgia, serif`; g.textAlign = 'center'; g.fillStyle = `rgba(52,44,46,${A * 0.8})`; g.fillText(txt, x, y); g.restore(); },
+    // crop: a close view through a gap in the stone, as wide as the gap; the stone hides the rest
+    const S = best && spec.crop ? best.wpx * (spec.w || 0.9) / pw : best ? Math.min(best.sc * (spec.w || 0.96), H * 0.95 / ph) : Math.min(W * 0.62 / pw, H * 0.92 / ph);
+    const ox = (best ? best.cx : W / 2) - pw * S / 2, oy = best ? best.base : H;
+    const T = q => [ox + (q[0] - u0) * S, oy - (q[1] - v0) * S];
+    const scr = p => T(proj(p));
+    const RGB = '46,40,44', wp = lineW('pencil'), unit = Math.max(4, S * 0.5);   // unit: px per half metre, sets hatch density
+    const stroke = (a, b, al, w) => sLine(g, k, a[0], a[1], b[0], b[1], al, w, RGB);
+    const polyline = (P, al, w, close) => { for (let i = 0; i < P.length - (close ? 0 : 1); i++) stroke(P[i], P[(i + 1) % P.length], al, w); };
+    const path = P => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };   // faces are flat: straight edges
+    const fill = (P, col) => { g.fillStyle = col; path(P); g.fill(); };
+    const area = P => { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); };
+    const hatchP = (P, gap, a, w, slope) => {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      g.save(); path(P); g.clip(); const hh = y1 - y0, sl = Math.abs(slope);
+      if (slope > 0) for (let t = x0 - hh * sl - gap; t < x1 + gap; t += gap * (0.75 + k() * 0.5)) sLine(g, k, t, y1, t + hh * sl, y0, a, w, RGB);
+      else for (let t = x0 - gap; t < x1 + hh * sl + gap; t += gap * (0.75 + k() * 0.5)) sLine(g, k, t, y1, t - hh * sl, y0, a, w, RGB);
+      g.restore();
     };
-    def.draw(d);
-    // the father's caption, in his hand, by the drawing
-    const [lx, ly] = T([def.w * (spec.capX != null ? spec.capX : 0.02), def.h + 4]);
-    g.save(); g.translate(Math.max(C * 0.3, lx), Math.max(C * 0.5, ly)); g.rotate(-0.04);
-    g.font = `500 ${Math.round(C * 0.4)}px Caveat, cursive`; g.fillStyle = 'rgba(122,58,32,0.62)';
+    const hgap = Math.max(C * 0.06, Math.min(C * 0.12, unit * 0.9));
+    const hatch = (P, tone, slope = 0.7) => {
+      if (tone < 0.32 || area(P) < 8) return;
+      const gap = hgap * (1.7 - tone);
+      hatchP(P, gap, 0.16 + tone * 0.34, wp * 0.8, slope);
+      if (tone > 0.7) hatchP(P, gap * 1.25, 0.12 + (tone - 0.7) * 0.9, wp * 0.75, -1.7);
+    };
+    const decal = (f, fn) => {
+      const p = f.pts, O = p[0], U = norm(sub(p[1], p[0])), e2 = sub(p[p.length - 1], p[0]), Vr = sub(e2, mul(U, dot(e2, U))), V = norm(Vr);
+      const w = Math.hypot(...sub(p[1], p[0])), h = Math.hypot(...Vr);
+      const at = (a, b) => scr(add(O, add(mul(U, a), mul(V, b)))), shade = f.tone0;
+      const D = {
+        w, h, at, shade,
+        line(pts, al = 0.6, wm = 0.9) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, false); },
+        poly(pts, al = 0.6, wm = 0.9) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, true); },
+        dark(pts, tone = 0.92, al = 0.62) { const P = pts.map(([a, b]) => at(a, b)); if (area(P) < 1.5) return; fill(P, `rgba(50,42,46,${0.12 + tone * 0.22})`); hatch(P, tone, 0.9); polyline(P, al, wp * 0.85, true); },
+        wash(pts, a = 0.08) { fill(pts.map(([x, y]) => at(x, y)), `rgba(70,60,64,${a})`); },
+        rect(a0, b0, a1, b1, al) { D.poly([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], al); },
+        win(a0, b0, a1, b1, o = {}) {
+          D.dark([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], 0.72 + shade * 0.22, 0.55);
+          const m = (a0 + a1) / 2; if ((b1 - b0) > (a1 - a0) * 1.3 && area([at(a0, b0), at(a1, b0), at(a1, b1)]) > 30) D.line([[m, b0], [m, b1]], 0.3, 0.55);
+          D.line([[a0 - 0.15, b0 - 0.08], [a1 + 0.15, b0 - 0.08]], 0.5, 0.75);
+          if (o.pediment) D.line([[a0 - 0.25, b1 + 0.25], [m, b1 + 0.25 + (a1 - a0) * 0.32], [a1 + 0.25, b1 + 0.25]], 0.5, 0.75);
+          else if (o.lintel !== false) D.line([[a0 - 0.15, b1 + 0.22], [a1 + 0.15, b1 + 0.22]], 0.42, 0.75);
+        },
+        archPts(a0, a1, b0, b1, pointed) {
+          const r = (a1 - a0) / 2, cx = (a0 + a1) / 2, out = [[a0, b0], [a1, b0]];
+          if (pointed) { const sp = b1 - Math.sqrt(3) * r; out.push([a1, sp]);
+            for (let i = 1; i <= 6; i++) { const t = i / 6 * PI / 3; out.push([a0 + 2 * r * Math.cos(t), sp + 2 * r * Math.sin(t)]); }
+            for (let i = 5; i >= 0; i--) { const t = i / 6 * PI / 3; out.push([a1 - 2 * r * Math.cos(t), sp + 2 * r * Math.sin(t)]); } return out; }
+          const sp = b1 - r; out.push([a1, sp]); for (let i = 1; i < 10; i++) { const t = i / 10 * PI; out.push([cx + Math.cos(t) * r, sp + Math.sin(t) * r]); } out.push([a0, sp]); return out;
+        },
+        arch(a0, a1, b0, b1, o = {}) { D.dark(D.archPts(a0, a1, b0, b1, o.pointed), o.tone || 0.9); if (o.voussoir !== false) { const e = (a1 - a0) * 0.13; D.line(D.archPts(a0 - e, a1 + e, b0, b1 + e, o.pointed).slice(2), 0.45, 0.75); } },
+        circle(ca, cb, r, n = 16) { return Array.from({ length: n }, (_, i) => [ca + Math.cos(i / n * 2 * PI) * r, cb + Math.sin(i / n * 2 * PI) * r]); },
+        band(b, al = 0.55, dh = 0.35) { D.line([[0, b], [w, b]], al, 0.9); if (dh) { D.line([[0, b - dh], [w, b - dh]], al * 0.6, 0.7); D.wash([[0, b - dh], [w, b - dh], [w, b - dh * 2.5], [0, b - dh * 2.5]], 0.07); } },
+        wins(a0, a1, b0, b1, nx, ny, o = {}) { const cw = (a1 - a0) / nx, ch = (b1 - b0) / ny, fw = o.fw || 0.42, fh = o.fh || 0.62;
+          for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = a0 + i * cw + cw * (1 - fw) / 2, y = b0 + j * ch + ch * 0.18;
+            if (o.arched) D.arch(x, x + cw * fw, y, y + ch * fh, { tone: 0.82, voussoir: false }); else D.win(x, y, x + cw * fw, y + ch * fh, { pediment: o.pediment && j === (o.pedRow || 0) }); } },
+        courses(b0, b1, step, al = 0.16) { for (let b = b0; b < b1; b += step) D.line([[0.2, b], [w - 0.2, b]], al, 0.55); },
+        pilasters(a0, a1, n, b0, b1, al = 0.4) { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1); D.line([[a - 0.3, b0], [a - 0.3, b1]], al, 0.7); D.line([[a + 0.3, b0], [a + 0.3, b1]], al * 0.7, 0.6); D.wash([[a + 0.3, b0], [a + 0.6, b0], [a + 0.6, b1], [a + 0.3, b1]], 0.08); } },
+      };
+      fn(D, w, h);
+    };
+    const order = M.prims.map(P => ({ P, d: rot(P.c)[2] + (P.bias || 0) })).sort((a, b) => b.d - a.d);
+    for (const { P } of order) {
+      if (P.sprite) { const q = proj(P.sprite.at), [sx, sy] = T(q), s = S * Dc / q[2];
+        const at = (a, b) => [sx + a * s, sy - b * s];
+        const Sp = { x: sx, y: sy, s, k, at,
+          line(pts, al = 0.7, wm = 1) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, false); },
+          poly(pts, al = 0.7, wm = 1) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, true); },
+          fill(pts, col) { fill(pts.map(([a, b]) => at(a, b)), col); },
+          hatch(pts, tone, slope) { hatch(pts.map(([a, b]) => at(a, b)), tone, slope); },
+          knock(pts) { fill(pts.map(([a, b]) => at(a, b)), PAPER); } };
+        P.sprite.draw(Sp); continue; }
+      const vis = P.faces.map(f => dot(rotN(f.n), rot(avg(f.pts))) < 0);
+      P.faces.forEach((f, i) => {
+        if (!vis[i]) return;
+        if (P.ghost) { f.tone0 = 0.3; if (f.dec) decal(f, f.dec); return; }
+        const Q = f.pts.map(scr), lit = Math.max(0, dot(f.n, LIGHT));
+        const tone = f.tone != null ? f.tone : Math.min(1, Math.max(0, 0.86 - lit * 1.05)); f.tone0 = tone;
+        fill(Q, PAPER);
+        if (tone > 0.08) fill(Q, `rgba(70,60,64,${0.03 + tone * 0.2})`);
+        if (!f.cap) hatch(Q, tone);
+        const n = Q.length;
+        for (let e = 0; e < n; e++) {
+          let draw = true, al = 0.8, wm = 1.35;
+          if (f.ring) {
+            const [ri, rn] = f.ring, tri = n === 3, vert = tri ? (e === 1 || e === 2) : (e === 1 || e === 3);
+            if (vert) { const nb = e === 1 ? i + (ri === rn - 1 ? 1 - rn : 1) : i + (ri === 0 ? rn - 1 : -1); draw = !vis[nb];
+              if (!draw && (f.rib && e === 3 || P.fluted)) { draw = true; al = P.fluted ? 0.2 : 0.35; wm = 0.6; } }
+            else if (f.kind === 'dome') { if (e === 0) draw = f.lat === 0 || !vis[i - rn]; else draw = f.lat < f.nlat - 1 && !vis[i + rn]; }
+            else if (f.kind === 'cone') draw = e === 0;
+          } else if (f.cap) { al = 0.55; wm = 1; }
+          if (draw) stroke(Q[e], Q[(e + 1) % n], al, wp * wm);
+        }
+        if (f.dec) decal(f, f.dec);
+      });
+    }
+    for (let i = 0; i < 3; i++) { const y = oy - i * C * 0.05 + (k() - 0.5) * C * 0.02; stroke([ox - C * (0.3 + k() * 0.6), y], [ox + pw * S + C * (0.3 + k() * 0.6), y], 0.35 - i * 0.08, wp); }
+    let lx = ox + pw * S * (spec.capX != null ? spec.capX : 0.0), ly = oy - ph * S - C * 0.15;
+    if (best) { ly = Math.max(ly, best.top + C * 0.5); lx = Math.max(lx, best.left + C * 0.3); }
+    g.save(); g.translate(Math.max(C * 0.3, Math.min(W - C * 3, lx)), Math.max(C * 0.5, ly)); g.rotate(-0.04);
+    g.font = `500 ${Math.round(C * 0.4)}px Caveat, cursive`;
+    if (spec.crop) { const tw = g.measureText(spec.caption || def.place).width; g.fillStyle = 'rgba(239,230,209,0.88)'; g.fillRect(-C * 0.12, -C * 0.36, tw + C * 0.24, C * 0.5); }
+    g.fillStyle = 'rgba(122,58,32,0.66)';
     g.fillText(spec.caption || def.place, 0, 0); g.restore();
   }
 
-  const api = { LANDMARKS, paintLandmark, place: id => (LANDMARKS[id] || {}).place || '' };
+  // ---------------- the landmarks ----------------
+  const tree = h => S => {
+    const k = S.k; S.line([[0, 0], [0.1, h * 0.45], [-0.2, h * 0.62]], 0.75, 1.3); S.line([[0.05, h * 0.42], [h * 0.12, h * 0.6]], 0.6, 1);
+    const R = h * 0.28;
+    for (let i = 0; i < 11; i++) { const t = i / 11 * 2 * PI, cx = Math.cos(t) * R * 0.75, cy = h * 0.72 + Math.sin(t) * R * 0.55, r = R * (0.38 + k() * 0.2);
+      S.line(Array.from({ length: 7 }, (_, j) => { const a = t - 1.3 + j * 0.5; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }), 0.5, 0.9); }
+    S.hatch([[-R * 0.2, h * 0.5], [R, h * 0.55], [R * 1.05, h * 0.8], [R * 0.3, h * 0.68]], 0.6, 0.9);
+  };
+  const LANDMARKS = {};
+  const api = { LANDMARKS, Model, paintLandmark, tree, place: id => (LANDMARKS[id] || {}).place || '' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LX_LANDMARKS = api;
 })(typeof window !== 'undefined' ? window : globalThis);
