@@ -78,6 +78,7 @@
   body.fs #stripWrap { margin-top:8px; }
   body.fs details, body.fs #hint, body.fs #tipsWrap, body.fs h1 { display:none; }
   body.fs header { flex-wrap:nowrap; }
+  body.fs #msg { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   body.fs #stageWrap { margin-top:6px; }
 </style>
 </head>
@@ -1278,7 +1279,10 @@ let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
   update(dt); render(now);
-  if (now - lastHud > 60) { hud(); lastHud = now; }
+  if (now - lastHud > 60) { hud(); lastHud = now;
+    // full screen: once the film strip and message have laid out, make sure the page still fits
+    if (document.body.classList.contains('fs') && document.querySelector('main').offsetHeight > innerHeight + 2) { resize(); buildStrip(); }
+  }
   requestAnimationFrame(loop);
 }
 loadLevel(save.level || 0);
