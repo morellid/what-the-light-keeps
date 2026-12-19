@@ -126,7 +126,9 @@ const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save));
 let L, S, levelIdx, C = 64, DPR = 1, par = null;
 let history = [];                      // undo checkpoints
 let phi = 1, acc = 0, prevF = 0;       // animation of the last tick
-let pv = { x: 0, y: 0 }, pvFrom = { x: 0, y: 0 }, pvT = 1, facing = 1, walkAnim = 0;
+let pv = { x: 0, y: 0 }, pvFrom = { x: 0, y: 0 }, pvT = 1, pvDur = 230, pvLin = false, facing = 1, walkAnim = 0;
+const WALK_MS = 230;                  // one cell of walking: the boy glides from cell to cell while a key is held
+const held = { '-1': false, '1': false };
 let recorded = new Set();              // frames the camera has seen
 let sel = null, active = 0;            // chosen runs of frames on the strip, and which run the keys edit
 let filmUsed = 0;
@@ -200,9 +202,13 @@ function showCard(story, note, text, as, label) {
   $('card').classList.remove('hide'); cardOpen = true;
 }
 function restore(h) { S = h.S; filmUsed = h.filmUsed; sel = h.sel; active = 0; pv = { x: S.x, y: S.y }; pvT = 1; prevF = S.f; phi = 1; }
-function setState(n) {
+function setState(n, dur, carried) {
   if (!n) return;
-  if (n.x !== S.x || n.y !== S.y) { pvFrom = { x: pv.x, y: pv.y }; pvT = 0; }
+  if (n.x !== S.x || n.y !== S.y) {
+    const dy = n.y - S.y, dx = Math.abs(n.x - S.x);
+    pvFrom = { x: pv.x, y: pv.y }; pvT = 0; pvLin = !!carried;
+    pvDur = dur || (WALK_MS * Math.max(0.35, Math.abs(n.x - pv.x)) + (dy > 0 ? 110 * Math.sqrt(dy) : dy < 0 ? 60 : 0));   // from where he is drawn now
+  }
   if (n.x !== S.x) facing = Math.sign(n.x - S.x);
   S = n;
   if (S.dead) { setMsg(S.why + ' Rewinding…', 'bad'); deadTimer = 900; }
@@ -225,6 +231,23 @@ function setState(n) {
 }
 
 // ---------------- time ----------------
+// The boy moves on the puzzle's cells, but is drawn moving continuously: constant walking speed,
+// a climb is a quick hop up, a drop falls with gravity (slow start, fast end), and a ride follows its carrier.
+function placeBoy() {
+  const t = pvT, dy = S.y - pvFrom.y;
+  if (pvLin) { pv.x = lerp(pvFrom.x, S.x, t); pv.y = lerp(pvFrom.y, S.y, t); return; }
+  if (dy > 0) {                     // step off the edge, then fall
+    const tx = Math.min(1, t / 0.45), ty = Math.max(0, (t - 0.25) / 0.75);
+    pv.x = lerp(pvFrom.x, S.x, tx); pv.y = pvFrom.y + dy * ty * ty;
+  } else if (dy < 0) {              // hop up the step
+    pv.x = lerp(pvFrom.x, S.x, Math.max(0, (t - 0.2) / 0.8)); pv.y = pvFrom.y + dy * Math.min(1, 1 - Math.pow(1 - t / 0.6, 2));
+  } else { pv.x = lerp(pvFrom.x, S.x, t); pv.y = S.y; }
+}
+function stepWalk(dir) {
+  const n = LX.walk(L, S, dir);
+  if (n) { commit(); checkpoint(); setState(n); return true; }
+  facing = dir; return false;
+}
 function update(dt) {
   if (deadTimer > 0) {
     deadTimer -= dt;
@@ -232,9 +255,13 @@ function update(dt) {
     return;
   }
   phi = Math.min(1, phi + dt / TICK);
-  pvT = Math.min(1, pvT + dt / 140);
-  pv.x = lerp(pvFrom.x, S.x, ease(pvT)); pv.y = lerp(pvFrom.y, S.y, ease(pvT));
-  if (pvT < 1) walkAnim += dt / 90;
+  let spare = 0;
+  if (pvT < 1) { pvT += dt / pvDur; if (pvT >= 1) { spare = (pvT - 1) * pvDur; pvT = 1; } }
+  // keep walking while the key is held: the next step starts exactly where this one ended, no pause
+  const hd = held['1'] ? 1 : held['-1'] ? -1 : 0;
+  if (hd && pvT >= 1 && !S.dead && !S.won && !cardOpen) { if (!stepWalk(hd)) held[hd] = false; else if (spare) pvT = Math.min(0.5, spare / pvDur); }
+  placeBoy();
+  if (pvT < 1 && !pvLin) walkAnim += dt / 37;
   // an unusable choice of frames must never leave the world frozen: drop it after a moment
   if (selBadAt && performance.now() - selBadAt > 1600) { selBadAt = 0; sel = S.mode === 'photo' ? S.plate.map(r => r.slice()) : null; active = 0; hud(); }
   if (cardOpen || S.won || S.mode !== 'live' || sel) return;   // looking through the viewfinder holds the moment
@@ -243,7 +270,7 @@ function update(dt) {
   if (acc >= TICK) {
     acc -= TICK;
     const n = LX.tick(L, S, 1);
-    if (n) { prevF = S.f; phi = 0; setState(n); recorded.add(S.f); }
+    if (n) { prevF = S.f; phi = 0; setState(n, TICK, true); recorded.add(S.f); }
   }
 }
 
@@ -398,7 +425,7 @@ function key(k, down, repeat, shift) {
   if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
-    const now = performance.now(); if (repeat && now - lastWalk < 130) return; lastWalk = now;
+    if (repeat) return;              // holding the key walks on its own (see update)
     const dir = (k === 'ArrowLeft' || k === 'a') ? -1 : 1;
     if (shift && (k === 'ArrowLeft' || k === 'ArrowRight')) {   // shift-arrow: grow or shrink the run of frames
       if (!L.allow.camera) return;
@@ -406,8 +433,8 @@ function key(k, down, repeat, shift) {
       if (dir > 0 && age(cur) === 0) return setMsg('That is now: the camera cannot see the future.');
       return extendTo(active, mod(cur + dir, L.P));
     }
-    const n = LX.walk(L, S, dir);
-    if (n) { commit(); checkpoint(); setState(n); } else facing = dir;
+    held[dir] = true; held[-dir] = false;
+    stepWalk(dir);     // the puzzle state moves at once; only the drawing catches up
     return;
   }
   if (k === ' ') return stepOut();
@@ -424,6 +451,8 @@ function key(k, down, repeat, shift) {
   if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
 const KEYS = new Set(['ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') held[-1] = false; if (e.key === 'ArrowRight' || e.key === 'd') held[1] = false; });
+addEventListener('blur', () => { held[1] = held[-1] = false; });
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
 $('card').addEventListener('pointerdown', () => { $('card').classList.add('hide'); cardOpen = false; });
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); key(b.dataset.k, true, false); }));
@@ -998,7 +1027,11 @@ function drawObjects(g, fA, fB, t, alpha, time) {
       drawObj(g, o, a[0], a[1], 1, alpha * (1 - 0.55 * kk), time, 0, kk, id);
       return;
     }
-    const x = lerp(a[0], b[0], ease(t)), y = lerp(a[1], b[1], ease(t));
+    // glide at a steady speed; ease only where the path starts, stops or turns (cubic Hermite)
+    const p0 = LX.pos(o, fA - 1), p3 = LX.pos(o, fB + 1), d = [b[0] - a[0], b[1] - a[1]];
+    const v0 = d[0] === a[0] - p0[0] && d[1] === a[1] - p0[1] ? 1 : 0, v1 = d[0] === p3[0] - b[0] && d[1] === p3[1] - b[1] ? 1 : 0;
+    const t2 = t * t, t3 = t2 * t, h = (t3 - 2 * t2 + t) * v0 + (-2 * t3 + 3 * t2) + (t3 - t2) * v1;
+    const x = lerp(a[0], b[0], h), y = lerp(a[1], b[1], h);
     const dir = Math.sign(b[0] - a[0]) || 1;
     const moving = a[0] !== b[0] || a[1] !== b[1];
     drawObj(g, o, x, y, dir, alpha, time, moving ? t * Math.PI * 2 : 0, 0, id);
