@@ -47,14 +47,14 @@
     },
     roofX(x0, x1, y, h, z0, z1, o = {}) {        // ridge along x; hip > 0 slopes the ends
       const zm = (z0 + z1) / 2, a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1], hp = o.hip || 0, r0 = [x0 + hp, y + h, zm], r1 = [x1 - hp, y + h, zm];
-      return this.prim([{ pts: [a, b, r1, r0], dec: o.front }, { pts: [b, c, r1] }, { pts: [c, d, r0, r1] }, { pts: [d, a, r0], dec: o.left }], false, o);
+      return this.prim([{ pts: [a, b, r1, r0], dec: o.front }, { pts: [b, c, r1] }, { pts: [c, d, r0, r1] }, { pts: [d, a, r0], dec: o.left }], false, Object.assign({ roof: true }, o));
     },
     roofZ(x0, x1, y, h, z0, z1, o = {}) {        // ridge along z: gable end to the front
       const xm = (x0 + x1) / 2, a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1], hp = o.hip || 0, r0 = [xm, y + h, z0 + hp], r1 = [xm, y + h, z1 - hp];
-      return this.prim([{ pts: [a, b, r0], dec: o.front }, { pts: [b, c, r1, r0], dec: o.right }, { pts: [c, d, r1] }, { pts: [d, a, r0, r1] }], false, o);
+      return this.prim([{ pts: [a, b, r0], dec: o.front }, { pts: [b, c, r1, r0], dec: o.right }, { pts: [c, d, r1] }, { pts: [d, a, r0, r1] }], false, Object.assign({ roof: true }, o));
     },
     pyramid(x0, x1, z0, z1, y, h, o = {}) { const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, ap = [xm, y + h, zm], a = [x0, y, z0], b = [x1, y, z0], c = [x1, y, z1], d = [x0, y, z1];
-      return this.prim([{ pts: [a, b, ap], dec: o.front }, { pts: [b, c, ap] }, { pts: [c, d, ap] }, { pts: [d, a, ap] }], false, o); },
+      return this.prim([{ pts: [a, b, ap], dec: o.front }, { pts: [b, c, ap] }, { pts: [c, d, ap] }, { pts: [d, a, ap] }], false, Object.assign({ roof: true }, o)); },
     cyl(cx, cz, r, y0, y1, n = 14, o = {}) {
       const faces = [], ang = i => (i / n) * 2 * PI + (o.rot || 0), p = (a, y) => [cx + Math.sin(a) * r, y, cz - Math.cos(a) * r];
       for (let i = 0; i < n; i++) faces.push({ pts: [p(ang(i), y0), p(ang(i + 1), y0), p(ang(i + 1), y1), p(ang(i), y1)], ring: [i, n], kind: 'drum', dec: o.dec, fi: i });
@@ -64,7 +64,7 @@
     cone(cx, cz, r, y0, h, n = 14, o = {}) {
       const faces = [], ap = [cx, y0 + h, cz], p = a => [cx + Math.sin(a) * r, y0, cz - Math.cos(a) * r];
       for (let i = 0; i < n; i++) faces.push({ pts: [p(i / n * 2 * PI), p((i + 1) / n * 2 * PI), ap], ring: [i, n], kind: 'cone' });
-      return this.prim(faces, true, o);
+      return this.prim(faces, true, Object.assign({ roof: true }, o));
     },
     dome(cx, cz, r, y0, hy = 1, o = {}) {
       const faces = [], nl = o.nlon || 18, nt = o.nlat || 6;
@@ -88,11 +88,15 @@
     sprite(at, draw, size = [4, 4], o = {}) { this.prims.push(Object.assign({ sprite: { at, draw, size }, c: at, faces: [] }, o)); },
   };
 
+  // watercolour: Paris limestone warm in the sun, shadows glazed violet-blue, roofs slate and zinc
+  const STONE = '222,196,150', SHADOW = '82,84,132', ROOF = '88,104,138', OPEN = '44,40,70';
+  const STUCCO = ['232,206,160', '226,182,150', '214,200,170', '236,214,176', '205,196,186'];
   function houseAt(M, x0, x1, h, z0, z1, R) {
     const fl = Math.max(3, Math.round(h / 3.4)), nx = Math.max(2, Math.round((x1 - x0) / 3.2)), shop = R() < 0.6;
+    const col = STUCCO[Math.floor(R() * STUCCO.length)];
     M.box(x0, x1, 0, h, z0, z1, { front: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, nx, fl - 1, { pediment: R() < 0.3 }); D.band(4, 0.4, 0.2);
       if (shop) for (let a = 0.6; a < w - 1.5; a += 3.2) D.dark([[a, 0], [a + 2.2, 0], [a + 2.2, 3], [a, 3]], 0.65); else D.arch(w / 2 - 1.2, w / 2 + 1.2, 0, 3.6, { tone: 0.8 }); },
-      right: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); }, left: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); } }, { bias: 4 });
+      right: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); }, left: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); } }, { bias: 4, col });
     M.roofX(x0 - 0.3, x1 + 0.3, h, 3 + R() * 2, z0 - 0.3, z1 + 0.3, { hip: 1.5, bias: 4, front: (D, w) => { for (let a = 2; a < w - 2; a += 4.5) D.dark([[a, 0.6], [a + 1.2, 0.6], [a + 1.2, 1.9], [a, 1.9]], 0.6); } });
     const cx = x0 + (x1 - x0) * (0.2 + R() * 0.6); M.box(cx, cx + 1, h + 1, h + 6, (z0 + z1) / 2, (z0 + z1) / 2 + 1, {}, { bias: 3 });
   }
@@ -170,8 +174,8 @@
         w, h, at, shade,
         line(pts, al = 0.6, wm = 0.9) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, false); },
         poly(pts, al = 0.6, wm = 0.9) { polyline(pts.map(([a, b]) => at(a, b)), al, wp * wm, true); },
-        dark(pts, tone = 0.92, al = 0.62) { const P = pts.map(([a, b]) => at(a, b)); if (area(P) < 1.5) return; fill(P, `rgba(50,42,46,${0.12 + tone * 0.22})`); hatch(P, tone, 0.9); polyline(P, al, wp * 0.85, true); },
-        wash(pts, a = 0.08) { fill(pts.map(([x, y]) => at(x, y)), `rgba(70,60,64,${a})`); },
+        dark(pts, tone = 0.92, al = 0.62) { const P = pts.map(([a, b]) => at(a, b)); if (area(P) < 1.5) return; fill(P, `rgba(${OPEN},${0.2 + tone * 0.3})`); hatch(P, tone, 0.9); polyline(P, al, wp * 0.85, true); },
+        wash(pts, a = 0.08) { fill(pts.map(([x, y]) => at(x, y)), `rgba(${SHADOW},${a * 1.4})`); },
         rect(a0, b0, a1, b1, al) { D.poly([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], al); },
         win(a0, b0, a1, b1, o = {}) {
           D.dark([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], 0.72 + shade * 0.22, 0.55);
@@ -206,12 +210,12 @@
     }
     // the ground below the street: cobbles; and water wherever a ferry floats (only seen where the stone opens)
     if (tools.floorY != null) {
-      g.fillStyle = 'rgba(120,100,80,0.06)'; g.fillRect(0, oy, W, H - oy);
+      g.fillStyle = 'rgba(160,128,96,0.16)'; g.fillRect(0, oy, W, H - oy);
       for (let y = oy + C * 0.18, row = 0; y < H; y += C * (0.16 + row * 0.03), row++)
         for (let x2 = -C * R(); x2 < W; x2 += C * (0.32 + row * 0.04)) { const w2 = C * (0.26 + row * 0.04); polyline([[x2, y], [x2 + w2 * 0.1, y - C * 0.06], [x2 + w2 * 0.9, y - C * 0.06], [x2 + w2, y]], 0.2, wp * 0.7, false); }
     }
     for (const [x0, y0, x1] of tools.water || []) {
-      g.fillStyle = PAPER; g.fillRect(x0, y0, x1 - x0, H - y0); g.fillStyle = 'rgba(90,104,128,0.13)'; g.fillRect(x0, y0, x1 - x0, H - y0);
+      g.fillStyle = PAPER; g.fillRect(x0, y0, x1 - x0, H - y0); { const wg = g.createLinearGradient(0, y0, 0, H); wg.addColorStop(0, 'rgba(96,150,186,0.42)'); wg.addColorStop(1, 'rgba(52,92,130,0.5)'); g.fillStyle = wg; g.fillRect(x0, y0, x1 - x0, H - y0); }
       stroke([x0, y0], [x1, y0], 0.45, wp);
       for (let y = y0 + C * 0.15; y < H; y += C * 0.17) for (let x2 = x0 + C * R() * 0.5; x2 < x1 - C * 0.2; x2 += C * (0.7 + R() * 0.6)) stroke([x2, y], [Math.min(x1, x2 + C * (0.25 + R() * 0.35)), y + (R() - 0.5) * 1.5], 0.28, wp * 0.8);
     }
@@ -233,7 +237,10 @@
         const Q = f.pts.map(scr), lit = Math.max(0, dot(f.n, LIGHT));
         const tone = f.tone != null ? f.tone : Math.min(1, Math.max(0, 0.86 - lit * 1.05)); f.tone0 = tone;
         fill(Q, PAPER);
-        if (tone > 0.08) fill(Q, `rgba(70,60,64,${0.03 + tone * 0.2})`);
+        // a wash that does not quite keep to the lines, the way a quick watercolour never does
+        const bl = C * 0.035, Qw = Q.map(([x, y]) => [x + (k() - 0.5) * bl, y + (k() - 0.5) * bl]);
+        fill(Qw, `rgba(${P.roof ? ROOF : P.col || STONE},${P.roof ? 0.5 - tone * 0.1 : 0.42 - tone * 0.18})`);
+        if (tone > 0.08) fill(Qw, `rgba(${SHADOW},${0.04 + tone * 0.3})`);
         if (!f.cap) hatch(Q, tone);
         const n = Q.length;
         for (let e = 0; e < n; e++) {
@@ -266,6 +273,7 @@
   const tree = h => S => {
     const k = S.k; S.line([[0, 0], [0.1, h * 0.45], [-0.2, h * 0.62]], 0.75, 1.3); S.line([[0.05, h * 0.42], [h * 0.12, h * 0.6]], 0.6, 1);
     const R = h * 0.28;
+    S.fill(Array.from({ length: 12 }, (_, i) => { const t = i / 12 * 2 * PI, r = R * (1.05 + (S.k() - 0.5) * 0.3); return [Math.cos(t) * r, h * 0.72 + Math.sin(t) * r * 0.8]; }), 'rgba(112,146,84,0.42)');
     for (let i = 0; i < 11; i++) { const t = i / 11 * 2 * PI, cx = Math.cos(t) * R * 0.75, cy = h * 0.72 + Math.sin(t) * R * 0.55, r = R * (0.38 + k() * 0.2);
       S.line(Array.from({ length: 7 }, (_, j) => { const a = t - 1.3 + j * 0.5; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }), 0.5, 0.9); }
     S.hatch([[-R * 0.2, h * 0.5], [R, h * 0.55], [R * 1.05, h * 0.8], [R * 0.3, h * 0.68]], 0.6, 0.9);

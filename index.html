@@ -537,6 +537,10 @@ function buildBackground() {
   nq.putImageData(nd, 0, 0); pg.save(); pg.globalCompositeOperation = 'multiply'; pg.globalAlpha = 0.22; pg.drawImage(n, 0, 0, W, H); pg.restore();
   const edge = pg.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75); edge.addColorStop(0, 'rgba(120,90,50,0)'); edge.addColorStop(1, 'rgba(120,90,50,0.16)');
   pg.fillStyle = edge; pg.fillRect(0, 0, W, H);
+  // real life is in colour: a loose watercolour sky, bluest at the top, a warm band low down
+  const sky = pg.createLinearGradient(0, 0, 0, H * 0.75); sky.addColorStop(0, 'rgba(104,150,204,0.46)'); sky.addColorStop(0.55, 'rgba(150,184,214,0.2)'); sky.addColorStop(0.85, 'rgba(238,196,140,0.16)'); sky.addColorStop(1, 'rgba(238,196,140,0)');
+  pg.fillStyle = sky; pg.fillRect(0, 0, W, H * 0.75);
+  for (let i = 0; i < 9; i++) blot(pg, R() * W, R() * H * 0.35, C * (1.2 + R() * 1.6), i % 3 ? '#f4efe2' : '#7ea2cf', i % 3 ? 0.35 : 0.18);   // clouds left as paper, a few darker pools
   // city plan: decided once, drawn NV times with different strokes
   const city = [], mx = W * (0.72 + R() * 0.18), my = H * 0.17, mr = C * 0.5;
   for (const [layer, hmin, hmax] of [[0, 0.38, 0.62], [1, 0.5, 0.78]]) {
@@ -573,7 +577,7 @@ function buildBackground() {
       if (!lm[v % 3]) { const [lc, lg] = mk(); lg.lineCap = 'round'; LX_LANDMARKS.paintLandmark(lg, rng(500 + v * 11 + levelIdx * 7), LX_LEVELS[levelIdx].landmark, W, H, C, { sLine, hatchIn, pathPts, lineW, PAPER, floorY: (L.start[1] + 1) * C, ceilY: ceilingAbove(L.start[0], L.start[1] + 1) * C, run: (() => { const y = L.start[1]; let a = L.start[0], b = L.start[0]; while (a > 0 && !L.stone[y * L.W + a - 1]) a--; while (b < L.W - 1 && !L.stone[y * L.W + b + 1]) b++; return [a * C, (b + 1) * C]; })(), water: L.objects.filter(o => o.type === 'light' && moverKind(o) === 'boat').map(o => { const xs = o.path.map(p => p[0]); return [Math.min(...xs) * C, (Math.min(...o.path.map(p => p[1])) + 0.42) * C, (Math.max(...xs) + 1) * C]; }), grid: { gw: L.W, gh: L.H, air: (x, y) => !L.stone[y * L.W + x] } }); lm[v % 3] = lc; }
       cg.drawImage(lm[v % 3], 0, 0, W, H);
     }
-    blot(cg, mx, my, C * 3.2, '#8fa6cf', 0.55);
+    blot(cg, mx, my, C * 3.2, '#f3c66c', 0.5);
     sPoly(cg, k, wob(Array.from({ length: 14 }, (_, i) => [mx + Math.cos(i / 14 * 6.283) * mr, my + Math.sin(i / 14 * 6.283) * mr]), C * 0.02, k), true, 0.5, lineW('pencil'), 1);
     cg.globalCompositeOperation = 'destination-in';
     const m = cg.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.7); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0.15)');
@@ -607,7 +611,7 @@ function drawStones(g, k) {
     bx0 = Math.min(bx0, px0); by0 = Math.min(by0, py0); bx1 = Math.max(bx1, px1); by1 = Math.max(by1, py1);
   }
   if (rows.length) {
-    g.fillStyle = 'rgba(176,150,118,0.38)'; g.fill(mass);
+    g.fillStyle = 'rgba(196,160,112,0.44)'; g.fill(mass);
     g.save(); g.clip(mass); const gap = C * 0.1, slope = 0.9, hh = C * 1.2;
     for (let y = by0; y < by1; y += hh) for (let t = bx0 - hh * slope - gap; t < bx1 + gap; t += gap * (0.75 + k() * 0.5)) sLine(g, k, t, y + hh, t + hh * slope, y, 0.45, wp);
     g.restore();
@@ -639,6 +643,9 @@ function smallLantern(lx, ly, flick, time) {            // a hand lantern, hangi
   const fx = lx + Math.sin(time / 130) * 0.6; fl([[fx, ly + 15 - 3 * flick], [fx + 2.2, ly + 22], [fx, ly + 25], [fx - 2.2, ly + 22]], '#fff3c4');
   const base = [[lx - 7, ly + 30], [lx + 7, ly + 30], [lx + 4, ly + 34], [lx - 4, ly + 34]]; fl(base, '#2a221e'); ln(base, 0.6, 1, true);
 }
+function lash(lx, ly) {             // two turns of cord holding the lantern to the rail
+  for (const dy of [12, 27]) pn([[lx - 9, ly + dy - 1], [lx, ly + dy + 1.5], [lx + 9, ly + dy - 1]], 0.85, 1.4, '70,50,30');
+}
 function drawBoat(g, x, y, flick, time) {
   const bob = Math.sin(time / 520 + x * 1.7) * 1.4;
   g.translate(0, bob);
@@ -649,9 +656,8 @@ function drawBoat(g, x, y, flick, time) {
   pn([[2, 18], [98, 18]], 0.55, 1, '60,40,25'); pn([[5, 27], [95, 27]], 0.45, 1, '60,40,25');
   ln([[-4, 9.5], [104, 9.5]], 1.6);                                          // the gunwale: what you stand on
   pn([[4, 41], [50, 42.5], [96, 41]], 0.5, 1, '70,80,100');                 // waterline
-  // the ferryman's lamp on its pole at the stern
-  ln([[90, 10], [91, -58]], 1.2); ln([[91, -58], [80, -60]], 0.9);
-  smallLantern(80, -60, flick, time);
+  // the ferryman's lamp, lashed to the gunwale amidships: the light rides at the height you stand on
+  smallLantern(50, 2, flick, time); lash(50, 2);
 }
 function drawHoist(g, x, y, flick, time) {
   const top = (ceilingAbove(x, y) - y) * 100;                                 // the rope runs up to the stone (or past the page top)
@@ -661,7 +667,7 @@ function drawHoist(g, x, y, flick, time) {
   const deck = [[0, 8], [100, 8], [98, 17], [2, 17]]; fl(deck, 'rgba(158,120,80,0.88)'); ln(deck, 1.1, 1, true);
   for (const px of [20, 40, 60, 80]) pn([[px, 8.5], [px + 0.5, 16.5]], 0.55, 1, '70,45,25');
   ln([[-2, 7.5], [102, 7.5]], 1.6);
-  smallLantern(13, -26, flick, time);                                         // a lantern tied to the sling
+  smallLantern(50, 2, flick, time); lash(50, 2);                              // a lantern lashed to the deck rail, at deck level
 }
 function drawCradle(g, x, y, flick, time, o) {
   const xs = o.path.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, top = (Math.min(ceilingAbove(x0, y), ceilingAbove(x1 - 1, y)) - y) * 100 + 8;
@@ -672,12 +678,12 @@ function drawCradle(g, x, y, flick, time, o) {
   const deck = [[0, 8], [100, 8], [98, 17], [2, 17]]; fl(deck, 'rgba(158,120,80,0.88)'); ln(deck, 1.1, 1, true);
   for (const px of [20, 40, 60, 80]) pn([[px, 8.5], [px + 0.5, 16.5]], 0.55, 1, '70,45,25');
   ln([[-2, 7.5], [102, 7.5]], 1.6);
-  smallLantern(13, -26, flick, time);
+  smallLantern(50, 2, flick, time); lash(50, 2);
 }
 function drawLantern(g, cx, cy, alpha, time, id = 0, o = null) {
   const x = cx * C, y = cy * C, flick = 0.82 + 0.18 * Math.sin(time / 90 + cx * 3), kind = o ? moverKind(o) : 'boat';
   g.save(); g.globalAlpha = alpha;
-  blot(g, x + (kind === 'boat' ? C * 0.8 : C * 0.13), y - C * (kind === 'boat' ? 0.4 : 0.05), C * 1.3, '#f2b84a', 0.55 * flick);
+  blot(g, x + C * 0.5, y + C * 0.22, C * 1.3, '#f2b84a', 0.55 * flick);
   FG = { g, k: K(11 + id), ghost: false, j: 0.4 };
   g.translate(x, y); g.scale(C / U, C / U); g.lineCap = 'round';
   if (kind === 'hoist') drawHoist(g, cx, cy, flick, time); else if (kind === 'cradle' && o) drawCradle(g, cx, cy, flick, time, o); else drawBoat(g, cx, cy, flick, time);
@@ -713,7 +719,7 @@ function drawDoor(g, time) {
 // ---- figures and key objects: drawn like an illustrator would, over a posed skeleton ----
 // Local units: one cell = 100, feet at y = 0, facing +x. Solid things get a wash, hatched shadow and an inked
 // contour; things you can pass through get the same drawing in pencil only.
-const U = 100, FW = { ink: 3.0, pen: 1.4 };
+const U = 100, FW = { ink: 2.3, pen: 1.3 };
 let FG = null;
 function ribbon(g, P, style, w, k, taper = true) {
   const n = P.length; if (n < 2) return; const A = [], B = [], lift = 0.14 + k() * 0.18;
@@ -746,10 +752,33 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 function offsetP(P, d) { return P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * d, p[1] + dx / l * d]; }); }
 function shapePath(g, P) { const Q = crm(P, true); g.beginPath(); Q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
 // fill (solid only), ink contour (pencil in ghosts), pencil detail, hatching (solid only)
-function fl(P, col) { if (FG.ghost) return; shapePath(FG.g, jit(P, FG.k, FG.j)); FG.g.fillStyle = col; FG.g.fill(); }
+// Colour goes on like a quick wash: a little off the drawing, thinner, never quite filling the shape.
+function fl(P, col) {
+  if (FG.ghost) return; const g = FG.g, k = FG.k, dx = (k() - 0.3) * 1.6, dy = (k() - 0.3) * 1.6;
+  g.save(); g.globalAlpha *= 0.74; shapePath(g, jit(P, k, FG.j * 2.2).map(([x, y]) => [x + dx, y + dy])); g.fillStyle = col; g.fill();
+  // the light side is lifted back toward the paper
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  if ((x1 - x0) * (y1 - y0) > 120) { g.clip(); const lg = g.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.75, y0 + (y1 - y0) * 0.45); lg.addColorStop(0, 'rgba(239,230,209,0.5)'); lg.addColorStop(1, 'rgba(239,230,209,0)'); g.fillStyle = lg; g.fillRect(x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10); }
+  g.restore();
+}
+// A contour is not one machine line: it is a few pressured strokes, each tapering in and out,
+// overlapping a little at the joins, with a gap here and there where the light eats the edge.
 function ln(P, w = 1, a = 1, closed = false) {
-  let Q = jit(P, FG.k, FG.j); if (closed) Q = Q.concat([Q[0], Q[1]]);
-  ribbon(FG.g, crm(Q), FG.ghost ? `rgba(70,64,72,${0.6 * a})` : `rgba(36,28,24,${0.92 * a})`, FG.ghost ? FW.pen * 1.15 : FW.ink * w, FG.k);
+  const k = FG.k; let Q = jit(P, k, FG.j); if (closed) Q = Q.concat([Q[0]]);
+  const pts = crm(Q), n = pts.length, style = FG.ghost ? `rgba(70,64,72,${0.6 * a})` : `rgba(36,28,24,${0.92 * a})`, wd = FG.ghost ? FW.pen * 1.15 : FW.ink * w;
+  if (n < 12) { ribbon(FG.g, pts, style, wd, k); return; }
+  let i = 0;
+  while (i < n - 1) {
+    const len = Math.max(6, Math.round(n * (0.22 + k() * 0.3))), j = Math.min(n - 1, i + len);
+    const seg = pts.slice(i, j + 1);
+    if (seg.length > 1) {      // overshoot a touch past the end, the way a quick hand does
+      const e = seg[seg.length - 1], d = seg[seg.length - 2], o = 0.25 + k() * 0.35; seg.push([e[0] + (e[0] - d[0]) * o * 3, e[1] + (e[1] - d[1]) * o * 3]);
+      ribbon(FG.g, seg, style, wd * (0.55 + k() * 0.75), k);
+    }
+    if (j >= n - 1) break;
+    i = j - (k() < 0.25 && !FG.ghost ? -Math.round(n * 0.04) : 1 + Math.round(k() * 2));   // sometimes a small gap, usually an overlap
+  }
+  if (!FG.ghost && n > 30 && w >= 0.8) ribbon(FG.g, crm(jit(P, k, FG.j * 3.5), closed), `rgba(60,52,50,${0.22 * a})`, FW.pen * 0.8, k);   // a searching line
 }
 function pn(P, a = 0.6, w = 1, rgb = '60,52,50') { if (FG.ghost && a < 0.45) return; ribbon(FG.g, crm(jit(P, FG.k, FG.j * 0.6)), `rgba(${FG.ghost ? '70,64,72' : rgb},${a * (FG.ghost ? 0.75 : 1)})`, FW.pen * w, FG.k); }
 function hatch(clipP, x0, y0, x1, y1, gap = 3.5, a = 0.5, slope = 0.7) {
@@ -758,7 +787,7 @@ function hatch(clipP, x0, y0, x1, y1, gap = 3.5, a = 0.5, slope = 0.7) {
   g.restore();
 }
 function limb(P, w, col, shade) {
-  if (!FG.ghost) ribbon(FG.g, crm(jit(P, FG.k, FG.j * 0.5)), col, w, FG.k, false);
+  if (!FG.ghost) { FG.g.save(); FG.g.globalAlpha *= 0.8; ribbon(FG.g, crm(jit(P, FG.k, FG.j * 1.2)), col, w * (0.9 + FG.k() * 0.2), FG.k, false); FG.g.restore(); }
   ln(offsetP(P, w * 0.5), 0.8); if (shade !== false) pn(offsetP(P, -w * 0.45), FG.ghost ? 0.6 : 0.8, 1.1, '36,28,24');
 }
 function withFig(g, x, feet, dir, sc, fn) { g.save(); g.translate(x, feet); g.scale(dir * C / U * sc, C / U * sc); g.lineCap = 'round'; fn(); g.restore(); }
@@ -1014,16 +1043,12 @@ function drawPhoto(g, plate, time) {
     }
   }
   L.objects.forEach((o, id) => { if (o.type !== 'light') return;
-    const cells = new Map(); fr.forEach(f => { const [x, y] = LX.pos(o, f); cells.set(x + ',' + y, [x, y]); });
-    for (const [x, y] of cells.values()) {
-      if (L.negative) { const k2 = K(95 + x * 7 + y); g.fillStyle = 'rgba(30,24,20,0.92)'; pathPts(g, wob([[x * C, y * C + C * 0.08], [(x + 1) * C, y * C + C * 0.08], [(x + 1) * C, (y + 1) * C - C * 0.08], [x * C, (y + 1) * C - C * 0.08]], C * 0.05, k2)); g.fill(); }   // a hole, once inverted
-      else drawTrailCell(g, x, y, time, id);
+    if (L.negative) {            // on paper negative the light burns black: holes, once inverted
+      const cells = new Map(); fr.forEach(f => { const [x, y] = LX.pos(o, f); cells.set(x + ',' + y, [x, y]); });
+      for (const [x, y] of cells.values()) { const k2 = K(95 + x * 7 + y); g.fillStyle = 'rgba(30,24,20,0.92)'; pathPts(g, wob([[x * C, y * C + C * 0.08], [(x + 1) * C, y * C + C * 0.08], [(x + 1) * C, (y + 1) * C - C * 0.08], [x * C, (y + 1) * C - C * 0.08]], C * 0.05, k2)); g.fill(); }
+      return;
     }
-    const k = K(81 + id);
-    for (const [t0, E] of plate) for (let i = 1; i < E; i++) {   // the lantern's path, scribbled between consecutive frames
-      const [x0, y0] = LX.pos(o, t0 + i - 1), [x1, y1] = LX.pos(o, t0 + i);
-      sLine(g, k, x0 * C + C / 2, y0 * C + C / 2, x1 * C + C / 2, y1 * C + C / 2, 0.8, lineW('ink'), '140,90,20');
-    }
+    for (const [t0, E] of plate) drawLightTrail(g, o, t0, E, id);
   });
   L.objects.forEach((o, id) => { if (o.type !== 'dark') return;
     const seen = new Map();
@@ -1038,14 +1063,30 @@ function drawPhoto(g, plate, time) {
     }
   });
 }
-function drawTrailCell(g, x, y, time, id = 0) {
-  const k = K(91 + id + x * 7 + y * 13), px = x * C, py = y * C;
-  blot(g, px + C / 2, py + C / 2, C * 1.1, '#f2b84a', 0.5);
-  const band = [[px - C * 0.02, py + C * 0.14], [px + C * 1.02, py + C * 0.14], [px + C * 1.02, py + C * 0.86], [px - C * 0.02, py + C * 0.86]];
-  g.fillStyle = 'rgba(226,170,70,0.95)'; pathPts(g, wob(band, C * 0.04, k)); g.fill();
-  hatchIn(g, k, band, C * 0.12, 0.45, lineW('pencil'), -0.5);
-  sLine(g, k, px, py + C * 0.14, px + C, py + C * 0.14, 0.9, lineW('ink'), '42,33,28');
-  sLine(g, k, px, py + C * 0.86, px + C, py + C * 0.86, 0.6, lineW('pencil'), '120,80,20');
+// A lantern photographed while it moves is not a block: it is a streak of light, as long as the
+// way it travelled while the shutter was open, at the height of the lamp (lashed at deck level, so the
+// streak lies exactly where the ferry's deck was: you walk on its top). Ends are rounded and brightest
+// where the lamp lingered (it pauses at each end of its run). One frame alone is a bright smudge.
+function drawLightTrail(g, o, t0, E, id) {
+  const pts = []; for (let i = 0; i < E; i++) { const [x, y] = LX.pos(o, t0 + i); pts.push([x * C + C / 2, y * C + C * 0.3]); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs) - C * 0.46, x1 = Math.max(...xs) + C * 0.46, y0 = Math.min(...ys) - C * 0.3, y1 = Math.max(...ys) + C * 0.62;
+  const horiz = x1 - x0 >= y1 - y0, k = K(91 + id + t0 * 7);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const halo = (r, a) => { for (const [px, py] of pts) { const rg = g.createRadialGradient(px, py, 0, px, py, r); rg.addColorStop(0, `rgba(255,200,110,${a})`); rg.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = rg; g.fillRect(px - r, py - r, r * 2, r * 2); } };
+  halo(C * 0.7, 0.08);
+  // the streak: soft outer glow, then a hot core. It spans whole cells (that is what is solid).
+  const band = y1 - y0;
+  if (horiz) {
+    const cy = (y0 + y1) / 2 - C * 0.16, layers = [[band * 0.95, 0.08], [band * 0.55, 0.16], [band * 0.26, 0.45], [band * 0.1, 0.9]];
+    for (const [h, a] of layers) { g.fillStyle = `rgba(255,${190 + h / band * 40 | 0},${110 + (1 - h / band) * 120 | 0},${a})`; g.beginPath(); g.roundRect(x0 - h * 0.15, cy - h / 2, x1 - x0 + h * 0.3, h, h / 2); g.fill(); }
+    for (let i = 0; i < 3; i++) { const yy = cy + (k() - 0.5) * band * 0.18; g.strokeStyle = `rgba(255,250,225,${0.25 + k() * 0.2})`; g.lineWidth = Math.max(1, C * 0.02); g.beginPath(); g.moveTo(x0 + C * 0.1, yy); g.bezierCurveTo(x0 + (x1 - x0) * 0.33, yy + (k() - 0.5) * C * 0.06, x0 + (x1 - x0) * 0.66, yy + (k() - 0.5) * C * 0.06, x1 - C * 0.1, yy); g.stroke(); }
+  } else {
+    const cx = (x0 + x1) / 2, w = C * 0.92, layers = [[w * 0.95, 0.08], [w * 0.55, 0.16], [w * 0.26, 0.45], [w * 0.1, 0.9]];
+    for (const [h, a] of layers) { g.fillStyle = `rgba(255,${190 + h / w * 40 | 0},${110 + (1 - h / w) * 120 | 0},${a})`; g.beginPath(); g.roundRect(cx - h / 2, y0 - C * 0.1, h, y1 - y0 + C * 0.1, h / 2); g.fill(); }
+  }
+  halo(C * 0.22, 0.45);                       // the lamp lingered at each frame: brighter beads along the streak
+  g.restore();
 }
 
 let photoCanvas = null;
@@ -1076,49 +1117,77 @@ function drawRaw(g, time, plate) {
   drawDoor(g, time);
   if (plate) drawPhoto(g, plate, time); else drawObjects(g, prevF, S.f, phi, 1, time);
 }
+// A photograph is a still object from the 1840s, not the drawing coming to life: no boil, no colour.
+// Positive pages are daguerreotypes (mirror-bright silver, cool grey, tarnish creeping in from the
+// edges, behind a brass mat); the paper-negative pages are Talbot's salted paper (warm brown, soft).
 function drawScene(g, time, plate) {
   const W = L.W * C, H = L.H * C;
   if (!plate) return drawRaw(g, time, null);
-  // inside a photograph: the same drawing, developed into a toned silver print pasted on the page
   if (!photoCanvas || photoCanvas.width !== view.width || photoCanvas.height !== view.height) { photoCanvas = document.createElement('canvas'); photoCanvas.width = view.width; photoCanvas.height = view.height; }
   const pg = photoCanvas.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); drawRaw(pg, time, plate);
   g.save();
-  g.filter = L.negative ? 'invert(1) sepia(0.7) saturate(0.6) contrast(1.1) brightness(0.95)' : 'sepia(0.85) saturate(0.75) contrast(1.15) brightness(0.9)';
+  g.filter = L.negative ? 'invert(1) grayscale(1) sepia(1) saturate(1.5) hue-rotate(-12deg) contrast(1.05) brightness(0.82) blur(0.6px)'
+                        : 'grayscale(1) brightness(0.86) contrast(1.5) blur(0.3px)';
   if (L.mirror) { g.translate(W, 0); g.scale(-1, 1); }   // a daguerreotype is reversed left to right
   g.drawImage(photoCanvas, 0, 0, W, H); g.restore();
-  g.save(); g.globalCompositeOperation = 'overlay';
-  const ox = (time * 0.37) % 256, oy = (time * 0.61) % 256;
-  for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grain, x, y);
+  if (!L.negative) {        // silver: a faint cool cast, and tarnish (blue, violet, amber) eating in from the rim
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(222,228,236)'; g.fillRect(0, 0, W, H); g.restore();
+    const R0 = Math.min(W, H) * 0.42, R1 = Math.hypot(W, H) * 0.55;
+    for (const [cx, cy, col] of [[W * 0.08, H * 0.1, '70,90,150'], [W * 0.95, H * 0.9, '150,90,40'], [W * 0.92, H * 0.06, '110,70,120'], [W * 0.04, H * 0.94, '60,110,140']]) {
+      const t = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * 0.42); t.addColorStop(0, `rgba(${col},0.38)`); t.addColorStop(0.6, `rgba(${col},0.12)`); t.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = t; g.fillRect(0, 0, W, H);
+    }
+    const vg = g.createRadialGradient(W / 2, H / 2, R0, W / 2, H / 2, R1); vg.addColorStop(0, 'rgba(20,24,32,0)'); vg.addColorStop(1, 'rgba(20,24,32,0.5)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  } else {
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(90,50,20,0)'); vg.addColorStop(1, 'rgba(90,50,20,0.5)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+  g.save(); g.globalCompositeOperation = 'overlay';     // grain that stays put: it is in the plate, not in the air
+  for (let x = 0; x < W; x += 256) for (let y = 0; y < H; y += 256) g.drawImage(grain, x, y);
   g.restore();
-  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-  vg.addColorStop(0, 'rgba(60,35,10,0)'); vg.addColorStop(1, 'rgba(60,35,10,0.45)');
-  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+function drawPrintFrame(g, W, H) {
+  if (L.negative) {         // a salted-paper print taped into the notebook
+    const bw = Math.max(6, C * 0.16), k = K(4);
+    g.strokeStyle = '#efe4c8'; g.lineWidth = bw; g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
+    sPoly(g, k, [[bw, bw], [W - bw, bw], [W - bw, H - bw], [bw, H - bw]], true, 0.5, lineW('pencil'), 1, '90,70,50');
+    g.fillStyle = 'rgba(236,226,196,0.78)';
+    for (const [tx, ty, a] of [[C * 0.5, C * 0.15, -0.6], [W - C * 0.5, H - C * 0.15, -0.6]]) { g.save(); g.translate(tx, ty); g.rotate(a); g.fillRect(-C * 0.7, -C * 0.18, C * 1.4, C * 0.36); g.restore(); }
+    return;
+  }
+  // a daguerreotype under its thin brass mat, inner corners rounded
+  const bw = Math.max(5, C * 0.13), r = C * 0.55;
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect(bw, bw, W - 2 * bw, H - 2 * bw, r);
+  const br = g.createLinearGradient(0, 0, W, H); br.addColorStop(0, '#d9b55e'); br.addColorStop(0.45, '#9c7a34'); br.addColorStop(0.55, '#e2c473'); br.addColorStop(1, '#7d5f26');
+  g.fillStyle = br; g.fill('evenodd');
+  g.strokeStyle = 'rgba(60,40,10,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(bw, bw, W - 2 * bw, H - 2 * bw, r); g.stroke();
+  g.strokeStyle = 'rgba(255,240,190,0.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(bw - 2, bw - 2, W - 2 * bw + 4, H - 2 * bw + 4, r + 2); g.stroke();
+  g.restore();
 }
 
 function render(time) {
   const g = ctx;
-  boilStep = Math.floor(time / BOIL_MS);
+  const live = Math.floor(time / BOIL_MS);
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const W = L.W * C, H = L.H * C;
-  const inPhoto = S.mode === 'photo';
-  drawScene(g, time, inPhoto ? S.plate : null);
+  const inPhoto = S.mode === 'photo', still = inPhoto || previewing();
+  // a photograph does not boil: the world holds one drawing while you are in it; only the boy stays alive
+  boilStep = still ? 0 : live;
+  const t = still ? 0 : time;
+  drawScene(g, t, inPhoto ? S.plate : null);
   if (previewing()) {
     const pg = pvCanvas.getContext('2d');
     pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.clearRect(0, 0, W, H);
-    drawScene(pg, time, sel);
+    drawScene(pg, t, sel);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.86; g.drawImage(pvCanvas, 0, 0); g.restore();
     const k = K(2); sPoly(g, k, [[8, 8], [W - 8, 8], [W - 8, H - 8], [8, H - 8]], true, 0.9, lineW('ink'), 1, '180,50,40');
     g.font = `700 ${Math.max(16, C * 0.32)}px Caveat, cursive`; g.fillStyle = '#a8352a';
     g.fillText('not this one: ' + ($('msg').textContent || 'these frames won\'t do'), C * 0.35, C * 0.55);
   }
-  drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, inPhoto || previewing());
-  if (inPhoto && !previewing()) {           // the print's paper border and two strips of tape
-    const bw = Math.max(6, C * 0.16), k = K(4);
-    g.strokeStyle = '#ece0c4'; g.lineWidth = bw; g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
-    sPoly(g, k, [[bw, bw], [W - bw, bw], [W - bw, H - bw], [bw, H - bw]], true, 0.5, lineW('pencil'), 1, '90,70,50');
-    g.fillStyle = 'rgba(236,226,196,0.78)';
-    for (const [tx, ty, a] of [[C * 0.5, C * 0.15, -0.6], [W - C * 0.5, H - C * 0.15, -0.6]]) { g.save(); g.translate(tx, ty); g.rotate(a); g.fillRect(-C * 0.7, -C * 0.18, C * 1.4, C * 0.36); g.restore(); }
-  }
+  if (inPhoto && !previewing()) drawPrintFrame(g, W, H);
+  boilStep = live;
+  drawPlayer(g, pv.x, pv.y, facing, pvT < 1 ? walkAnim : 0, still);
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
   if (S.dead) { const k = K(6); g.fillStyle = 'rgba(160,40,30,0.12)'; g.fillRect(0, 0, W, H); sLine(g, k, W * 0.1, H * 0.15, W * 0.9, H * 0.85, 0.5, lineW('ink') * 2, '160,40,30'); }
 }

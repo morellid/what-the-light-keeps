@@ -46,7 +46,7 @@
   const house = (M, x0, x1, h, z0, z1, o = {}) => {
     const fl = o.floors || Math.max(2, Math.round(h / 3.4)), nx = o.bays || Math.max(2, Math.round((x1 - x0) / 3.2)), nz = Math.max(2, Math.round((z1 - z0) / 3.2));
     M.box(x0, x1, 0, h, z0, z1, { front: (D, w) => { D.wins(0.4, w - 0.4, 0.6, h - 0.5, nx, fl); D.band(3.6, 0.35, 0.2); },
-      right: (D, w) => { D.wins(0.4, w - 0.4, 0.6, h - 0.5, nz, fl); } }, { bias: o.bias || 0 });
+      right: (D, w) => { D.wins(0.4, w - 0.4, 0.6, h - 0.5, nz, fl); } }, { bias: o.bias || 0, col: o.col || ['232,206,160', '226,182,150', '214,200,170', '236,214,176'][Math.abs(Math.round(x0 * 7 + h)) % 4] });
     M.roofX(x0 - 0.3, x1 + 0.3, h, o.roof || 3.5, z0 - 0.3, z1 + 0.3, { hip: 1.2, bias: o.bias || 0 });
     if (o.chimney !== false) M.box(x0 + (x1 - x0) * 0.7, x0 + (x1 - x0) * 0.7 + 1, h + 1, h + (o.roof || 3.5) + 1.2, (z0 + z1) / 2 - 0.5, (z0 + z1) / 2 + 0.5, {}, { bias: (o.bias || 0) - 1 });
   };
