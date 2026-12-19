@@ -69,6 +69,16 @@
   #tipBtn:disabled { opacity:.4; cursor:default; }
   #tips { margin:8px 0 0; padding-left:22px; color:#e9dfc8; font:400 18px/1.4 "Cormorant Garamond", Georgia, serif; }
   #tips li { margin:2px 0; }
+  #fsBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
+  #fsBtn:hover { border-color:var(--gold); }
+  /* fullscreen: the page fills the screen; the notes and the help text step aside */
+  :fullscreen body, body.fs { overflow:hidden; }
+  body.fs main { max-width:none; padding:10px 18px; display:flex; flex-direction:column; align-items:center; }
+  body.fs header, body.fs #stripWrap, body.fs #msg { width:100%; max-width:var(--stageW); }
+  body.fs #stripWrap { margin-top:8px; }
+  body.fs details, body.fs #hint, body.fs #tipsWrap, body.fs h1 { display:none; }
+  body.fs header { flex-wrap:nowrap; }
+  body.fs #stageWrap { margin-top:6px; }
 </style>
 </head>
 <body>
@@ -77,6 +87,7 @@
     <h1>Long exposure</h1>
     <span id="lvTitle"></span>
     <nav id="dots"></nav>
+    <button id="fsBtn" type="button" title="Full screen (F)">⛶ Full screen <kbd>F</kbd></button>
   </header>
   <div id="stageWrap">
     <div id="pageHead"><span id="pgTitle"></span><span id="pgNo"></span></div>
@@ -92,13 +103,13 @@
   <div id="tipsWrap"><button id="tipBtn" type="button">Tip <kbd>H</kbd></button><ol id="tips"></ol></div>
   <div id="pad">
     <button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button>
-    <button data-k="f" class="f">Step in</button><button data-k=" ">Step out</button>
+    <button data-k=" ">Step in / out</button>
     <button data-k="z">Undo</button>
   </div>
   <details>
     <summary>How the camera works</summary>
     <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space freezes the moment you are in (a photograph of the current frame) and steps you inside; Space again steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
-    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click a frame · shift-click or <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> more or fewer frames · <kbd>Q</kbd><kbd>E</kbd> slide the frames · <kbd>⌘</kbd>-click or <kbd>Tab</kbd> second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> freeze and step in / step out · <kbd>H</kbd> tip · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
+    <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click a frame · shift-click or <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> more or fewer frames · <kbd>Q</kbd><kbd>E</kbd> slide the frames · <kbd>⌘</kbd>-click or <kbd>Tab</kbd> second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> freeze and step in / step out · <kbd>H</kbd> tip · <kbd>F</kbd> full screen · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
   </details>
 </main>
 
@@ -173,9 +184,21 @@ $('dots').addEventListener('click', e => { const b = e.target.closest('button');
 function setMsg(s, cls) { $('msg').textContent = s; $('msg').className = cls || ''; }
 
 function resize() {
-  const avail = Math.min(document.querySelector('main').clientWidth - 32, 1148);
+  const fs = document.body.classList.contains('fs');
+  const avail = fs ? innerWidth - 36 : Math.min(document.querySelector('main').clientWidth - 32, 1148);
   DPR = Math.min(2, window.devicePixelRatio || 1);
   C = Math.max(26, Math.min(86, Math.floor(avail / L.W)));
+  if (fs) {     // fit the page to the screen both ways: what is not the page (header, film strip, message) keeps its height
+    const other = document.querySelector('main').offsetHeight - view.offsetHeight;
+    C = Math.max(26, Math.min(160, Math.floor(avail / L.W), Math.floor((innerHeight - other - 8) / L.H)));
+  }
+  document.body.style.setProperty('--stageW', L.W * C + 'px');
+  if (fs) {     // the film strip's height follows the page width: measure once more and shrink to fit if needed
+    view.style.width = L.W * C + 'px'; view.style.height = L.H * C + 'px'; $('stageWrap').style.width = L.W * C + 'px';
+    const over = document.querySelector('main').offsetHeight - innerHeight;
+    if (over > 0) C = Math.max(26, C - Math.ceil(over / L.H));
+    document.body.style.setProperty('--stageW', L.W * C + 'px');
+  }
   view.width = Math.round(L.W * C * DPR); view.height = Math.round(L.H * C * DPR);
   view.style.width = L.W * C + 'px'; view.style.height = L.H * C + 'px';
   $('stageWrap').style.width = L.W * C + 'px';
@@ -184,6 +207,13 @@ function resize() {
   grain = grain || buildGrain();
 }
 addEventListener('resize', () => { if (L) { resize(); buildStrip(); } });
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => setMsg('The browser refused full screen here.', 'bad'));
+  else setMsg('This browser has no full screen.', 'bad');
+}
+document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('fs', !!document.fullscreenElement); $('fsBtn').innerHTML = document.fullscreenElement ? '✕ Exit full screen <kbd>F</kbd>' : '⛶ Full screen <kbd>F</kbd>'; if (L) { resize(); buildStrip(); hud(); } });
+$('fsBtn').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
 
 function snapshot() { return { S, filmUsed, sel: sel && sel.map(r => r.slice()) }; }
 function checkpoint(st) { history.push(st || snapshot()); if (history.length > 400) history.shift(); }
@@ -421,6 +451,7 @@ function key(k, down, repeat, shift) {
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
   if (k === 'h' || k === 'H') return nextTip();
+  if (k === 'f' || k === 'F') return toggleFullscreen();
   if (S.dead) return;
   if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
@@ -450,7 +481,7 @@ function key(k, down, repeat, shift) {
   }
   if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
-const KEYS = new Set(['ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
+const KEYS = new Set(['f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') held[-1] = false; if (e.key === 'ArrowRight' || e.key === 'd') held[1] = false; });
 addEventListener('blur', () => { held[1] = held[-1] = false; });
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
