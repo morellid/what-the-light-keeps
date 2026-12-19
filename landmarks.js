@@ -88,6 +88,15 @@
     sprite(at, draw, size = [4, 4], o = {}) { this.prims.push(Object.assign({ sprite: { at, draw, size }, c: at, faces: [] }, o)); },
   };
 
+  function houseAt(M, x0, x1, h, z0, z1, R) {
+    const fl = Math.max(3, Math.round(h / 3.4)), nx = Math.max(2, Math.round((x1 - x0) / 3.2)), shop = R() < 0.6;
+    M.box(x0, x1, 0, h, z0, z1, { front: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, nx, fl - 1, { pediment: R() < 0.3 }); D.band(4, 0.4, 0.2);
+      if (shop) for (let a = 0.6; a < w - 1.5; a += 3.2) D.dark([[a, 0], [a + 2.2, 0], [a + 2.2, 3], [a, 3]], 0.65); else D.arch(w / 2 - 1.2, w / 2 + 1.2, 0, 3.6, { tone: 0.8 }); },
+      right: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); }, left: (D, w) => { D.wins(0.4, w - 0.4, 4.2, h - 0.4, Math.max(2, Math.round(w / 3.4)), fl - 1); } }, { bias: 4 });
+    M.roofX(x0 - 0.3, x1 + 0.3, h, 3 + R() * 2, z0 - 0.3, z1 + 0.3, { hip: 1.5, bias: 4, front: (D, w) => { for (let a = 2; a < w - 2; a += 4.5) D.dark([[a, 0.6], [a + 1.2, 0.6], [a + 1.2, 1.9], [a, 1.9]], 0.6); } });
+    const cx = x0 + (x1 - x0) * (0.2 + R() * 0.6); M.box(cx, cx + 1, h + 1, h + 6, (z0 + z1) / 2, (z0 + z1) / 2 + 1, {}, { bias: 3 });
+  }
+
   // ---------------- the drawing ----------------
   function paintLandmark(g, k, spec, W, H, C, tools) {
     const { sLine, hatchIn, pathPts, lineW, PAPER } = tools;
@@ -106,6 +115,7 @@
     for (const P of M.prims) { for (const f of P.faces) for (const p of f.pts) grow(proj(p));
       if (P.sprite) { const q = proj(P.sprite.at), sc = Dc / q[2]; grow([q[0] - P.sprite.size[0] * sc / 2, q[1]]); grow([q[0] + P.sprite.size[0] * sc / 2, q[1] + P.sprite.size[1] * sc]); } }
     const pw = u1 - u0, ph = v1 - v0;
+    const seed = [...spec.id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), R = (() => { let s2 = Math.abs(seed) % 2147483646 + 1; return () => (s2 = s2 * 16807 % 2147483647) / 2147483647; })();
     // fit into the biggest open stretch of sky on the page (stone always hides what is behind it)
     let best = null;
     if (tools.grid && spec.rect) { const cell = W / tools.grid.gw, [x0, y0, x1, y1] = spec.rect;
@@ -122,8 +132,14 @@
       }
     }
     // crop: a close view through a gap in the stone, as wide as the gap; the stone hides the rest
-    const S = best && spec.crop ? best.wpx * (spec.w || 0.9) / pw : best ? Math.min(best.sc * (spec.w || 0.96), H * 0.95 / ph) : Math.min(W * 0.62 / pw, H * 0.92 / ph);
-    const ox = (best ? best.cx : W / 2) - pw * S / 2, oy = best ? best.base : H;
+    let S = best && spec.crop ? best.wpx * (spec.w || 0.9) / pw : best ? Math.min(best.sc * (spec.w || 0.96), H * 0.95 / ph) : Math.min(W * 0.62 / pw, H * 0.92 / ph);
+    let ox = (best ? best.cx : W / 2) - pw * S / 2, oy = best ? best.base : H;
+    if (tools.floorY != null && !spec.rect) {   // the page IS the place: its street is the street the boy walks on
+      oy = tools.floorY; const avail = oy - C * 0.6;
+      S = Math.min(avail * (spec.h || 0.96) / ph, W * (spec.w || 1.15) / pw);
+      ox = W * (spec.x != null ? spec.x : 0.5) - pw * S / 2;
+      const run = tools.run; if (run && spec.x == null && run[1] - run[0] < W * 0.5) { S = Math.min(S, (run[1] - run[0]) * 0.95 / pw); ox = (run[0] + run[1]) / 2 - pw * S / 2; }   // a narrow opening: draw the place in it
+    }
     const T = q => [ox + (q[0] - u0) * S, oy - (q[1] - v0) * S];
     const scr = p => T(proj(p));
     const RGB = '46,40,44', wp = lineW('pencil'), unit = Math.max(4, S * 0.5);   // unit: px per half metre, sets hatch density
@@ -182,6 +198,23 @@
       };
       fn(D, w, h);
     };
+    // the neighbourhood: plain houses on both sides out to the edges of the page, in the same perspective
+    if (def.context !== false && tools.floorY != null) {
+      const zf = lo[2] + (def.contextZ || 6), toX = x => ox + (proj([x, 0, zf])[0] - u0) * S;
+      let x = lo[0] - 2, n = 0; while (toX(x) > -C && n++ < 12) { const w = 9 + R() * 7, h = 13 + R() * 8, d = 10; houseAt(M, x - w, x, h, zf, zf + d, R); x -= w + 0.2; }
+      x = hi[0] + 2; n = 0; while (toX(x) < W + C && n++ < 12) { const w = 9 + R() * 7, h = 13 + R() * 8, d = 10; houseAt(M, x, x + w, h, zf, zf + d, R); x += w + 0.2; }
+    }
+    // the ground below the street: cobbles; and water wherever a ferry floats (only seen where the stone opens)
+    if (tools.floorY != null) {
+      g.fillStyle = 'rgba(120,100,80,0.06)'; g.fillRect(0, oy, W, H - oy);
+      for (let y = oy + C * 0.18, row = 0; y < H; y += C * (0.16 + row * 0.03), row++)
+        for (let x2 = -C * R(); x2 < W; x2 += C * (0.32 + row * 0.04)) { const w2 = C * (0.26 + row * 0.04); polyline([[x2, y], [x2 + w2 * 0.1, y - C * 0.06], [x2 + w2 * 0.9, y - C * 0.06], [x2 + w2, y]], 0.2, wp * 0.7, false); }
+    }
+    for (const [x0, y0, x1] of tools.water || []) {
+      g.fillStyle = PAPER; g.fillRect(x0, y0, x1 - x0, H - y0); g.fillStyle = 'rgba(90,104,128,0.13)'; g.fillRect(x0, y0, x1 - x0, H - y0);
+      stroke([x0, y0], [x1, y0], 0.45, wp);
+      for (let y = y0 + C * 0.15; y < H; y += C * 0.17) for (let x2 = x0 + C * R() * 0.5; x2 < x1 - C * 0.2; x2 += C * (0.7 + R() * 0.6)) stroke([x2, y], [Math.min(x1, x2 + C * (0.25 + R() * 0.35)), y + (R() - 0.5) * 1.5], 0.28, wp * 0.8);
+    }
     const order = M.prims.map(P => ({ P, d: rot(P.c)[2] + (P.bias || 0) })).sort((a, b) => b.d - a.d);
     for (const { P } of order) {
       if (P.sprite) { const q = proj(P.sprite.at), [sx, sy] = T(q), s = S * Dc / q[2];
@@ -217,9 +250,11 @@
         if (f.dec) decal(f, f.dec);
       });
     }
-    for (let i = 0; i < 3; i++) { const y = oy - i * C * 0.05 + (k() - 0.5) * C * 0.02; stroke([ox - C * (0.3 + k() * 0.6), y], [ox + pw * S + C * (0.3 + k() * 0.6), y], 0.35 - i * 0.08, wp); }
+    for (let i = 0; i < 2; i++) { const y = oy - i * C * 0.05 + (k() - 0.5) * C * 0.02; stroke([-C * 0.2, y], [W + C * 0.2, y], 0.4 - i * 0.12, wp); }
+    if (tools.floorY != null && tools.floorY - (tools.ceilY || 0) < C * 3.2) return;      // no room above the street: the page header names the place
     let lx = ox + pw * S * (spec.capX != null ? spec.capX : 0.0), ly = oy - ph * S - C * 0.15;
     if (best) { ly = Math.max(ly, best.top + C * 0.5); lx = Math.max(lx, best.left + C * 0.3); }
+    ly = Math.max(ly, (tools.ceilY || 0) + C * 0.55);
     g.save(); g.translate(Math.max(C * 0.3, Math.min(W - C * 3, lx)), Math.max(C * 0.5, ly)); g.rotate(-0.04);
     g.font = `500 ${Math.round(C * 0.4)}px Caveat, cursive`;
     if (spec.crop) { const tw = g.measureText(spec.caption || def.place).width; g.fillStyle = 'rgba(239,230,209,0.88)'; g.fillRect(-C * 0.12, -C * 0.36, tw + C * 0.24, C * 0.5); }

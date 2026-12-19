@@ -9,7 +9,7 @@
 // Map legend: '#' stone, '.' air, 'S' start, 'G' goal (the door).
 // Objects: type 'light' (solid wherever it was in ANY chosen frame) or
 // 'dark' (solid only where present in MORE THAN HALF the chosen frames).
-// kind: drawing + live behaviour: 'lantern', 'walker', 'rain', 'sentry', 'kept'.
+// kind: drawing + live behaviour: 'lantern' (drawn as a lamp-lit ferry if it moves sideways, a builders' hoist if it moves up and down), 'walker', 'rain', 'sentry', 'kept'.
 // type 'decor' (kind 'bird'): only alive, never solid, gives a static page a moving camera.
 // Rain and 'kept' figures are not solid in the moving world, only on the plate.
 // A path entry [x, y, 'back'] means the figure stepped off the walkway (visible, not solid).
@@ -35,11 +35,11 @@
       assumption: 'This is an ordinary platformer.',
       landmark: {id: "notre-dame"},
       clue: "Across the river, at the foot of the Tour Saint-Jacques, his studio window is dark.",
-      story: "Paris, spring 1839. Your father, the daguerreotypist Aubert, has not come home for three nights. From the parvis the towers of Notre-Dame are black against the dusk. The lamplighters are out. Ride their lanterns across the island to his studio.",
+      story: "Paris, spring 1839. Your father, the daguerreotypist Aubert, has not come home for three nights. From the parvis the towers of Notre-Dame are black against the dusk. The last ferries are crossing the river, lamps lit at the stern. Ride them over to his studio.",
       note: '',
       text: '',
-      hint: '<kbd>←</kbd> <kbd>→</kbd> walk · no jumping: walk into a block with room above it to climb · lanterns carry you',
-      tips: ["Lanterns are moving platforms: stand on one and wait for it to carry you.", "Ride the low ferry right, then step onto the lift and let it take you up.", "At the top, walk into the ledge: you climb any single step that has free space above it."],
+      hint: '<kbd>←</kbd> <kbd>→</kbd> walk · no jumping: walk into a block with room above it to climb · ferries and hoists carry you',
+      tips: ["Ferries and builders' hoists move on their own: stand on one and wait for it to carry you.", "Ride the low ferry right, then step onto the builders' hoist and let it take you up.", "At the top, walk into the ledge: you climb any single step that has free space above it."],
       map: [
         '............',
         '............',
@@ -114,7 +114,7 @@
       id: 'boulevard',
       name: 'Boulevard du Temple',
       assumption: 'A long exposure only adds.',
-      landmark: {id: "boulevard", crop: true, w: 0.62},
+      landmark: {id: "boulevard"},
       clue: "\"Cross the river where the old king rides.\"",
       story: "The Boulevard du Temple, street of theatres. His famous plate shows it at noon, busy, and not one passer-by in it. You were there that day. You kept fidgeting, and he told you to stand still. On the back of the page: \"You never could. Learn it now.\"",
       note: '"Only what stands still is kept."',
@@ -135,7 +135,7 @@
       id: 'pontneuf',
       name: 'Pont Neuf',
       assumption: 'One exposure does one thing.',
-      landmark: {id: "pont-neuf", crop: true, w: 0.75},
+      landmark: {id: "pont-neuf"},
       clue: "\"Go home. Not to the studio: home, behind the Hôtel de Ville.\"",
       story: "The Pont Neuf, under King Henri on his bronze horse. The old bridge has a hole in it, and a man pacing on the far side who will not let you by. In the margin, in a shakier hand: \"I spend my days keeping moments, and I keep none of my own.\"",
       note: '"Light adds. People subtract. The same plate does both."',
@@ -166,9 +166,9 @@
       assumption: 'You leave a photograph where you entered it.',
       landmark: {id: "hotel-de-ville"},
       clue: "Pinned to the door: \"The mirror-maker under the clock tower on the quai has something for you.\"",
-      story: "The Place de Grève, under the clock of the Hôtel de Ville. Behind it is the street where the three of you lived, before your mother died. You have not been back since. The lift up to the old rooms only works in the living city. On the door, a chalk mark only he would make.",
+      story: "The Place de Grève, under the clock of the Hôtel de Ville. Behind it is the street where the three of you lived, before your mother died. You have not been back since. The builders' hoist up to the old rooms only works in the living city. On the door, a chalk mark only he would make.",
       note: '"A plate is a door, not a home. Step out where you need to be."',
-      text: 'In a photograph the lift is only a pillar of light.',
+      text: 'In a photograph the hoist is only its lantern\u2019s trail: a pillar of light.',
       hint: 'Space steps out of the photograph wherever you are standing in it',
       tips: ["No single photograph reaches the door. Use the photograph for part of the way and the living city for the rest.", "Space steps you out exactly where you stand inside the photograph, even over a gap.", "Make a 2-frame photograph that bridges the first gap, walk to its far end, and step out there. Then walk to the lift and ride it up."],
       map: [
@@ -273,15 +273,16 @@
     },
     {
       id: 'double',
+      movers: 'cradle',
       name: 'Two moments',
       assumption: 'A photograph is one moment.',
-      landmark: {id: "palais-royal", rect: [0, 4, 10, 5], crop: true, w: 0.6},
+      landmark: {id: "palais-royal"},
       clue: "\"Sit for me once, in the portrait room on the Place Saint-Sulpice.\"",
-      story: "The arcades of the Palais-Royal, with the prism back on the lens. Here the lift lantern walls off the bridge whenever you use too many frames. The notebook: \"If a plate can hold two moments, could it hold her, and me beside her?\"",
+      story: "The arcades of the Palais-Royal, with the prism back on the lens. Here a builders' hoist walls off the bridge whenever you use too many frames. The notebook: \"If a plate can hold two moments, could it hold her, and me beside her?\"",
       note: '"Nothing says a plate may hold only one moment."',
       text: 'Now you can stack two separate runs of frames on the same plate.',
       hint: '<kbd>⌘</kbd>-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
-      tips: ["Too many frames and the rising lantern walls off your way.", "A plate can hold two separate moments: ⌘-click (or Tab) adds a second run.", "Ride the ferry partway, then pick two single frames: one with the ferry at the far end of the gap, and one where the lift is low, a step to stand on rather than a wall."],
+      tips: ["Too many frames and the rising hoist walls off your way.", "A plate can hold two separate moments: ⌘-click (or Tab) adds a second run.", "Ride the ferry partway, then pick two single frames: one with the ferry at the far end of the gap, and one where the lift is low, a step to stand on rather than a wall."],
       map: CEIL,
       objects: [
         { type: 'light', path: pingpong([3, 5], [6, 5]) },
@@ -347,7 +348,7 @@
       id: 'waiting',
       name: 'Waiting for the ferry',
       assumption: 'Waiting is wasted time.',
-      landmark: {id: "concorde", rect: [0, 0, 5, 6]},
+      landmark: {id: "concorde"},
       clue: "\"The watchman at the Étoile gate knows me. Ask him.\"",
       story: "The obelisk of Luxor, three years in the Place de la Concorde. Below it, the river ferries. \"He wanted to stay until the lamps went out,\" the notebook said. You set the tripod where he set it, stand where he made you stand, and wait.",
       note: '"Wait. The plate is patient."',
@@ -376,6 +377,7 @@
     },
     {
       id: 'ghost',
+      movers: 'cradle',
       name: 'The watchman',
       assumption: 'Someone standing still cannot be erased.',
       landmark: {id: "arc"},
@@ -460,7 +462,7 @@
       assumption: 'In a negative, light is solid.',
       landmark: {id: "montmartre"},
       clue: "\"Come back to the boulevard. I never left it.\"",
-      story: "Montmartre, above the old gypsum quarry, sealed since the cave-ins. Below, a lamp still swings at the bottom of a flooded gallery. In the notebook, its path is drawn in white over black.",
+      story: "Montmartre, above the old gypsum quarry, sealed since the cave-ins. Below, a lamp-lit punt still drifts along a flooded gallery. In the notebook, its path is drawn in white over black.",
       note: '"A trail of light, in a negative, is a tunnel."',
       text: '',
       hint: 'In a negative, a light trail is a hole',

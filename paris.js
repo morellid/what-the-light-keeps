@@ -78,7 +78,7 @@
     M.sprite([18, 0, -4], person(true), [1, 2]); M.sprite([21, 0, -6], person(false), [1, 2]);
   } };
 
-  L['canal'] = { place: 'Canal Saint-Martin', cam: { yaw: 0.38, eye: 3, dist: 1.05, cx: 11, cz: -4 }, build(M) {
+  L['canal'] = { ground: 'water', place: 'Canal Saint-Martin', cam: { yaw: 0.38, eye: 3, dist: 1.05, cx: 11, cz: -4 }, build(M) {
     // the quays recede; the iron footbridge with its stairs crosses the water
     M.box(-16, 0, -1, 2.4, -4, 40, { right: (D, w) => { D.courses(0.3, 2.3, 0.8, 0.2); } }, { bias: 30 });
     M.box(22, 38, -1, 2.4, -4, 40, {}, { bias: 30 });
@@ -101,7 +101,7 @@
     M.sprite([-6, 2.4, 2], person(true), [1, 2]);
   } };
 
-  L['boulevard'] = { place: 'Boulevard du Temple', cam: { yaw: -0.6, eye: 1.7, dist: 1.25, cx: -4, cz: -8 }, build(M) {
+  L['boulevard'] = { context: false, place: 'Boulevard du Temple', cam: { yaw: -0.6, eye: 1.7, dist: 1.25, cx: -4, cz: -8 }, build(M) {
     // the row of theatres down the boulevard, facades facing the street (+x)
     let z = 0, i = 0;
     for (const [len, h, kind] of [[14, 18, 'house'], [18, 17, 'theatre'], [12, 19, 'house'], [16, 16, 'theatre'], [14, 18, 'house'], [16, 17, 'house'], [16, 15, 'house']]) {
@@ -122,7 +122,7 @@
     for (const [x, zz, h] of [[-3, 5, 1], [-4.5, 18, 0], [-2.5, 30, 1], [-5, 44, 1]]) M.sprite([x, 0, zz], person(!!h), [1, 2]);
   } };
 
-  L['pont-neuf'] = { place: 'Pont Neuf', cam: { yaw: 0.36, eye: 2.4, dist: 1.6, cx: 46 }, build(M) {
+  L['pont-neuf'] = { ground: 'water', place: 'Pont Neuf', cam: { yaw: 0.36, eye: 2.4, dist: 1.6, cx: 46 }, build(M) {
     const piers = [0, 18, 36, 56, 74, 92];
     M.box(0, 92, 0, 9.5, 0, 20, { front: (D, w) => { for (let p = 0; p < 5; p++) { const a0 = piers[p] + 2.2, a1 = piers[p + 1] - 2.2; D.arch(a0, a1, 0, 7.6, { tone: 0.9 });
       const e = 0.9; D.line(D.archPts(a0 - e, a1 + e, 0, 7.6 + e).slice(2), 0.5, 0.8); } D.line([[0, 8.5], [w, 8.5]], 0.5, 0.8); for (let a = 1; a < w; a += 1.4) D.line([[a, 8.6], [a + 0.15, 9.3]], 0.28, 0.5); D.courses(1, 7, 1.1, 0.08); } }, { bias: 8 });
@@ -151,7 +151,7 @@
     for (const [x, h] of [[8, 1], [12, 0], [50, 1], [55, 1]]) M.sprite([x, 0, -6], person(!!h), [1, 2]);
   } };
 
-  L['conciergerie'] = { place: "Quai de l'Horloge", cam: { yaw: 0.32, eye: 3, dist: 1.8 }, build(M) {
+  L['conciergerie'] = { ground: 'water', place: "Quai de l'Horloge", cam: { yaw: 0.32, eye: 3, dist: 1.8 }, build(M) {
     M.box(-6, 90, -2, 4, -1, 4, { front: (D, w) => { D.courses(0.6, 5.6, 1, 0.16); D.band(5.7, 0.4, 0); for (let a = 4; a < w; a += 9) D.poly(D.circle(a, 2.8, 0.35, 6), 0.4); } }, { bias: 6 });
     M.sprite([40, -2, -4], S => { for (let i = 0; i < 12; i++) { const y = 0.2 + i * 0.12, x = (S.k() - 0.5) * 80; S.line([[x - 6, y], [x + 6, y]], 0.25, 0.6); } }, [90, 1.5]);
     M.box(6, 66, 4, 20, 6, 22, { front: (D, w) => { for (let a = 3; a < w - 2; a += 6) { D.arch(a, a + 2.2, 4, 10, { pointed: true, tone: 0.78, voussoir: false }); } D.band(13, 0.45, 0); D.courses(0.5, 12, 1.2, 0.1); } }, { bias: 10 });
@@ -164,7 +164,7 @@
     M.pyramid(71.6, 82.4, 1.6, 12.4, 36, 9); M.box(70, 72, 4, 38, 1, 3); M.pyramid(70, 72, 1, 3, 38, 3);
   } };
 
-  L['louvre'] = { place: 'Louvre, the colonnade', cam: { yaw: 0.6, eye: 1.7, dist: 1.35, cx: 45, cz: -10 }, build(M) {
+  L['louvre'] = { ground: 'water', place: 'Louvre, the colonnade', cam: { yaw: 0.6, eye: 1.7, dist: 1.35, cx: 45, cz: -10 }, build(M) {
     M.box(0, 120, 0, 10, 0, 16, { front: (D, w) => { D.courses(0.4, 9.4, 0.9, 0.12); for (let a = 3; a < w - 2; a += 4) D.win(a, 3, a + 1.6, 6.6, { lintel: false }); D.band(9.6, 0.5, 0.3); } }, { bias: 6 });
     M.box(7, 113, 10, 26, 5, 16, { front: (D, w) => { for (let a = 2.4; a < w - 2; a += 8) { D.win(a, 2.4, a + 2.6, 9.5, { pediment: true }); D.dark([[a + 0.2, 11.4], [a + 2.4, 11.4], [a + 2.4, 13.4], [a + 0.2, 13.4]], 0.7, 0.5); } } }, { bias: 6 });
     for (let x = 11; x < 110; x += 8) if (x < 50 || x > 70) for (const dx of [0, 2.6]) M.column(x + dx, 2.4, 0.7, 10, 26, { n: 7 });
@@ -176,7 +176,7 @@
     for (const [x, z, h] of [[30, -12, 1], [36, -9, 0], [80, -10, 1]]) M.sprite([x, 0, z], person(!!h), [1, 2]);
   } };
 
-  L['pont-des-arts'] = { place: 'Pont des Arts', cam: { yaw: 0.3, eye: 3, dist: 1.15, cz: -16 }, build(M) {
+  L['pont-des-arts'] = { ground: 'water', place: 'Pont des Arts', cam: { yaw: 0.3, eye: 3, dist: 1.15, cz: -16 }, build(M) {
     const cx = 50, cz = 30;
     const wing = (sx) => { const x0 = cx + sx * 9, x1 = cx + sx * 34, b = sx > 0 ? [[x0, 0, cz - 2], [x1, 0, cz - 9], [x1, 0, cz + 3], [x0, 0, cz + 8]] : [[x1, 0, cz - 9], [x0, 0, cz - 2], [x0, 0, cz + 8], [x1, 0, cz + 3]];
       M.block(b, b.map(([x, , z]) => [x, 14, z]), { front: (D, w) => { D.wins(0.5, w - 0.5, 1, 13, Math.round(w / 3.2), 3); D.band(4.6, 0.4, 0.25); } }, { bias: 6 });
@@ -196,7 +196,7 @@
     for (const [x, h] of [[30, 1], [33, 0], [70, 1]]) M.sprite([x, 4.8, -11], person(!!h), [1, 2]);
   } };
 
-  L['palais-royal'] = { place: 'Palais-Royal', cam: { yaw: -0.7, eye: 1.7, dist: 1.2, cx: -8, cz: -10 }, build(M) {
+  L['palais-royal'] = { context: false, place: 'Palais-Royal', cam: { yaw: -0.7, eye: 1.7, dist: 1.2, cx: -8, cz: -10 }, build(M) {
     M.box(0, 14, 0, 17, 0, 100, { left: (D, w) => { for (let a = 0.6; a < w - 3; a += 4.2) { D.arch(a + 0.5, a + 3.3, 0, 6.2, { tone: 0.88 }); D.line([[a + 1.9, 5.9], [a + 1.9, 4.6]], 0.5, 0.6); D.poly([[a + 1.6, 4.6], [a + 2.2, 4.6], [a + 2.1, 3.8], [a + 1.7, 3.8]], 0.55, 0.7); }
       D.band(7, 0.5); D.pilasters(0.6, w - 0.6, Math.round(w / 4.2) + 1, 7.2, 15.5, 0.38); D.wins(0.6, w - 0.6, 7.5, 15, Math.round(w / 4.2), 2, { fh: 0.66, pediment: true }); D.band(16, 0.55); for (let a = 0.4; a < w; a += 0.8) D.line([[a, 16.2], [a, 17]], 0.25, 0.45); },
       front: (D, w) => { D.arch(4, 10, 0, 6.5, { tone: 0.88 }); D.band(7, 0.5); D.wins(0, w, 7.5, 15, 3, 2); } });
@@ -281,7 +281,7 @@
     M.sprite([24, 0, -4], person(true), [1, 2]);
   } };
 
-  L['montmartre'] = { place: 'Montmartre', cam: { yaw: 0.2, eye: 1.7, dist: 1.6 }, build(M) {
+  L['montmartre'] = { context: false, place: 'Montmartre', cam: { yaw: 0.2, eye: 1.7, dist: 1.6 }, build(M) {
     const hill = (x) => 4 + 12 * Math.exp(-Math.pow((x - 40) / 34, 2));
     M.sprite([40, 0, 30], S => { const pts = []; for (let x = -10; x <= 90; x += 4) pts.push([x - 40, hill(x) - 2]); S.line(pts, 0.75, 1.3);
       S.hatch([[-50, 0]].concat(pts).concat([[50, 0]]), 0.35, 0.7);
