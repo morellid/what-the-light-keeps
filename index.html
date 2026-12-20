@@ -179,7 +179,8 @@ function hideWin() { winOpen = false; $('win').classList.add('hide'); }
 function winGo() {
   hideWin(); const end = LX_LEVELS[levelIdx].ending;
   if (levelIdx < LX_LEVELS.length - 1) return loadLevel(levelIdx + 1);
-  if (end) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' });
+  if (navigator.webdriver && !/[?&]ending/.test(location.search)) { if (end) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' }); return; }
+  openIntro('end');
 }
 let bgCache = null, grain = null, pvCanvas = null, thumbs = [];
 
@@ -295,7 +296,7 @@ function setState(n, dur, carried) {
     $('winX').textContent = fd.text || '';
     $('winC').textContent = clue || '';
     $('winS').textContent = score;
-    $('winGo').innerHTML = last ? (end ? 'Read the ending' : 'The end') + ' &rarr; <kbd>Enter</kbd>' : 'Turn the page &rarr; <kbd>Enter</kbd>';
+    $('winGo').innerHTML = last ? 'See the ending &rarr; <kbd>Enter</kbd>' : 'Turn the page &rarr; <kbd>Enter</kbd>';
     setMsg(last ? 'That was the last page.' : 'Page done. Enter or N turns the page.', 'good');
     setTimeout(() => { if (wonShown) { winOpen = true; $('win').classList.remove('hide'); } }, 900);   // let the pick-up land first
   }
@@ -1459,6 +1460,15 @@ const SHOTS = [
   { dur: 15000, top: true, cap: ['Choose moments on the camera\u2019s film and you step inside their photograph. Time stops.', 'Light that moved while the plate was open stays: a lamp that crossed the water is now a bridge you can walk on.', 'People who kept moving are gone. Step out again whenever you like.'] },
   { dur: 7000, cap: ['He has left you his notebook, one page at a time, all across Paris.', 'Find him.'] },
 ];
+// The ending: the father, kept in silver on the boulevard, comes back; one last plate of the two of them; home.
+const END_SHOTS = [
+  { dur: 11000, cap: ['His old camera still stands where he left it, its lens open for three days. You close it.', 'For the first time in three days, the plate stops keeping.'] },
+  { dur: 12000, cap: ['The colour comes back into him slowly, from the ground up. He blinks, like a man after a long sleep.', '"You found me," he says. "You never could stand still. I counted on it."'] },
+  { dur: 13000, cap: ['"I wanted to keep one moment forever," he says. "I picked the wrong one."', 'He sets up one more plate. This time you both hold still.'] },
+  { dur: 10000, cap: ['"Walk home with me."'] },
+  { dur: 9000, cap: [] },
+];
+const reel = () => intro.reel === 'end' ? END_SHOTS : SHOTS;
 function introBg(id, night) {
   const key = id + (night ? 'n' : ''); if (intro.bg[key]) return intro.bg[key];
   const W = IW * C, H = IH * C, out = [];
@@ -1484,14 +1494,17 @@ function introSize() {
   intro.cv.width = W * DPR; intro.cv.height = H * DPR; intro.cv.style.width = W + 'px'; intro.cv.style.height = H + 'px';
   intro.bg = {};
 }
-function openIntro() {
+function openIntro(which) {
+  intro.reel = which === 'end' ? 'end' : 'intro';
   intro.open = true; intro.shot = 0; intro.t0 = performance.now(); intro.snapT0 = null; chap.on = false; $('chap').classList.add('hide'); $('intro').classList.remove('hide');
   DPR = Math.min(2, window.devicePixelRatio || 1); introSize();
 }
 function closeIntro() {
   if (!intro.open) return; intro.open = false; $('intro').classList.add('hide');
-  try { localStorage.setItem('lx.introSeen', '1'); } catch (e) {}
+  const wasEnd = intro.reel === 'end';
+  if (!wasEnd) try { localStorage.setItem('lx.introSeen', '1'); } catch (e) {}
   resize(); buildStrip(); hud(); intro.bg = {};
+  if (wasEnd) { setMsg('The end. Thank you for playing. Press 1 or any page number above to play a page again.', 'good'); return; }
   playChapter(null);                 // and into page 1: the notebook opens on it
 }
 // Reading time. Captions type at about 22 characters a second, people read at about 14: a shot moves on by
@@ -1504,12 +1517,12 @@ function shotDur(sh) {
   return Math.max(sh.dur, Math.max(typingDone(sh), 400 + chars / 14 * 1000) + 2500);
 }
 function introGo(d, byHand) {
-  const now = performance.now(), sh = SHOTS[intro.shot];
+  const now = performance.now(), sh = reel()[intro.shot];
   if (d > 0 && byHand && now - intro.t0 < typingDone(sh)) { intro.t0 = now - typingDone(sh); return; }   // first click: finish the text
-  const n = intro.shot + d; if (n < 0) return; if (n >= SHOTS.length) return closeIntro();
+  const n = intro.shot + d; if (n < 0) return; if (n >= reel().length) return closeIntro();
   if (d > 0) {        // keep the page we are leaving, to turn it over (the first one is the cover, which opens)
     const c = intro.snap || (intro.snap = document.createElement('canvas')); c.width = intro.cv.width; c.height = intro.cv.height; c.getContext('2d').drawImage(intro.cv, 0, 0);
-    intro.snapCover = intro.shot === 0; intro.snapT0 = now;
+    intro.snapCover = intro.shot === 0 && intro.reel !== 'end'; intro.snapT0 = now;
   } else intro.snapT0 = null;
   intro.shot = n; intro.t0 = now;
 }
@@ -1542,11 +1555,12 @@ function capText(g, lines, t, W, H, top) {          // the caption types itself,
   g.restore();
 }
 function introFrame(now) {
-  const g = intro.cv.getContext('2d'), sh = SHOTS[intro.shot], t = now - intro.t0, W = IW * C, H = IH * C;
+  const g = intro.cv.getContext('2d'), sh = reel()[intro.shot], t = now - intro.t0, W = IW * C, H = IH * C;
   boilStep = Math.floor(now / BOIL_MS); const v = boilStep % 3;
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.lineCap = 'round';
   const fadeIn = Math.min(1, t / 600);
-  if (intro.shot === 0) {                           // the cover of the notebook
+  if (intro.reel === 'end') endFrame(g, t, now, W, H, v);
+  else if (intro.shot === 0) {                           // the cover of the notebook
     g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H);
     const lg = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); lg.addColorStop(0, 'rgba(120,80,50,0.5)'); lg.addColorStop(1, 'rgba(20,10,5,0.6)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
     const k = K(3); g.globalAlpha = fadeIn;
@@ -1616,8 +1630,73 @@ function introFrame(now) {
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawLeaf(g, intro.snap, null, 0, 0, intro.cv.width, intro.cv.height, a); g.restore();
     }
   }
-  const k = K(1); g.font = `500 ${Math.max(12, C * 0.22)}px Inter, sans-serif`; g.fillStyle = intro.shot === 0 || intro.shot === 3 ? 'rgba(241,226,196,0.6)' : 'rgba(60,45,35,0.6)'; g.fillText(`${intro.shot + 1} / ${SHOTS.length}`, W - C * 0.9, C * 0.45);
+  const k = K(1); g.font = `500 ${Math.max(12, C * 0.22)}px Inter, sans-serif`; g.fillStyle = intro.reel !== 'end' && (intro.shot === 0 || intro.shot === 3) || intro.reel === 'end' && intro.shot === 4 ? 'rgba(241,226,196,0.6)' : 'rgba(60,45,35,0.6)'; g.fillText(`${intro.shot + 1} / ${reel().length}`, W - C * 0.9, C * 0.45);
   if (t > shotDur(sh)) introGo(1);
+}
+
+// the father as the plate kept him: silver, pale. rise (0..1): how far the colour has come back up him
+function drawFatherKept(g, x, rise, W, H) {
+  const tmp = intro.fig || (intro.fig = document.createElement('canvas')); if (tmp.width !== W * DPR) { tmp.width = W * DPR; tmp.height = H * DPR; }
+  const pg = tmp.getContext('2d'); pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, tmp.width, tmp.height); pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.lineCap = 'round';
+  drawPerson(pg, x, 6, 2, -1, 0, 1, 'kept', false, 0);
+  const top = 7 * C - rise * 2.6 * C;              // the colour line, rising from the feet
+  g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); g.filter = 'grayscale(1) brightness(1.25) contrast(0.85)'; g.globalAlpha = 0.8; g.drawImage(tmp, 0, 0, W, H); g.restore();
+  if (rise <= 0) { blot(g, (x + 0.5) * C, 5.6 * C, C * 1.1, '#cfd8e4', 0.35); return; }
+  g.save(); g.beginPath(); g.rect(0, top, W, H - top); g.clip(); g.drawImage(tmp, 0, 0, W, H); g.restore();
+  if (rise < 1) { g.fillStyle = 'rgba(255,245,220,0.5)'; g.fillRect((x - 0.1) * C, top - 2, C * 1.2, 4); }
+}
+function endFrame(g, t, now, W, H, v) {
+  const s = intro.shot;
+  if (s === 0) {                                    // the boulevard at noon: the man nobody sees, and his open camera
+    g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
+    drawKept(g, 2.5, 6, 1, 1, now, true, 0);                                      // the bootblack, as in his famous plate
+    drawFatherKept(g, 7.5, 0, W, H);
+    const closed = t > 6500;
+    drawStandCamera(g, now, false, [11.6 * C, 7 * C]);
+    if (!closed) blot(g, 12.05 * C, 5.6 * C, C * 1.5, '#f2b84a', 0.5 + 0.1 * Math.sin(now / 250));
+    else { g.fillStyle = '#1a1412'; g.beginPath(); g.arc(12.02 * C, 5.6 * C, C * 0.09, 0, 6.283); g.fill(); }     // the lens cap on
+    const bx = Math.min(10.6, -1 + t / 520); drawPlayer(g, bx, 6, 1, bx < 10.6 ? bx * Math.PI * 2 : 0, false);
+  } else if (s === 1) {                             // the colour comes back into him
+    g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
+    drawKept(g, 2.5, 6, 1, 1, now, true, 0);
+    drawStandCamera(g, now, false, [11.6 * C, 7 * C]);
+    const rise = Math.max(0, Math.min(1, (t - 800) / 4500)), bx = t < 6000 ? 10.6 : Math.max(6.3, 10.6 - (t - 6000) / 450);
+    drawFatherKept(g, 7.5, rise, W, H);
+    drawPlayer(g, bx, 6, bx > 6.3 ? -1 : 1, bx * Math.PI * 2, false);      // round in front of him, to see his face
+  } else if (s === 2) {                             // one more plate: the two of them, holding still
+    const tmp = intro.tmp || (intro.tmp = document.createElement('canvas')); if (tmp.width !== W * DPR) { tmp.width = W * DPR; tmp.height = H * DPR; }
+    const pg = tmp.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.lineCap = 'round';
+    const shot = t > 6500, bs = boilStep; if (shot) boilStep = 0;
+    pg.drawImage(introBg('boulevard')[shot ? 0 : v], 0, 0, W, H);
+    drawStandCamera(pg, now, shot, [3.2 * C, 7 * C]);
+    drawPerson(pg, 8.2, 6, 2, -1, 0, 1, 'kept', false, 0);
+    drawPlayer(pg, 9.2, 6, -1, 0, false);
+    boilStep = bs;
+    if (shot) {
+      g.save(); g.filter = 'grayscale(1) brightness(0.9) contrast(1.4)'; g.drawImage(tmp, 0, 0, W, H); g.restore();
+      g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(222,228,236)'; g.fillRect(0, 0, W, H); g.restore();
+      const vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.6); vg.addColorStop(0, 'rgba(20,24,32,0)'); vg.addColorStop(1, 'rgba(20,24,32,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      const bw = C * 0.3; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect(bw, bw, W - 2 * bw, H - 2 * bw, C * 1.2); g.fillStyle = '#b8954a'; g.fill('evenodd'); g.restore();
+      if (t < 7000) { g.fillStyle = `rgba(255,250,235,${(7000 - t) / 500 * 0.9})`; g.fillRect(0, 0, W, H); }
+    } else g.drawImage(tmp, 0, 0, W, H);
+  } else if (s === 3) {                             // dusk: home, together
+    g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(236,196,170)'; g.fillRect(0, 0, W, H); g.restore();
+    blot(g, W * 0.85, H * 0.3, C * 4, '#f2a948', 0.35);
+    const x = 5 + t / 700;
+    drawPerson(g, x, 6, 2, 1, x * Math.PI * 2, 1, 'walker', false, 0);           // a gentleman again, cane and all
+    drawPlayer(g, x - 0.9, 6, 1, (x - 0.9) * Math.PI * 2, false);
+  } else {                                          // the notebook closes
+    g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H);
+    const lg = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); lg.addColorStop(0, 'rgba(120,80,50,0.5)'); lg.addColorStop(1, 'rgba(20,10,5,0.6)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    const a = Math.min(1, t / 900); g.globalAlpha = a;
+    sPoly(g, K(3), [[C * 0.6, C * 0.6], [W - C * 0.6, C * 0.6], [W - C * 0.6, H - C * 0.6], [C * 0.6, H - C * 0.6]], true, 0.6, lineW('pencil') * 1.5, 1, '230,200,150');
+    g.fillStyle = '#c8392c'; g.fillRect(W * 0.78, 0, C * 0.28, H);
+    g.textAlign = 'center'; g.fillStyle = '#f1e2c4'; g.font = `700 ${C * 1.0}px Caveat, cursive`; g.fillText('The end', W / 2, H * 0.42);
+    g.font = `italic 500 ${C * 0.42}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = 'rgba(241,226,196,0.85)'; g.fillText(GAME_TITLE, W / 2, H * 0.54);
+    g.font = `500 ${C * 0.26}px Inter, sans-serif`; g.fillStyle = 'rgba(241,226,196,0.6)'; g.fillText('Thank you for playing.', W / 2, H * 0.7);
+    g.textAlign = 'left'; g.globalAlpha = 1;
+  }
 }
 $('introCv').addEventListener('click', () => introGo(1, true));
 $('introSkip').addEventListener('click', e => { e.currentTarget.blur(); closeIntro(); });
@@ -1690,7 +1769,7 @@ function chapFrame(now) {
 addEventListener('keydown', e => { if (!chap.on) return; e.preventDefault(); e.stopImmediatePropagation(); endChapter(); }, true);
 $('chap').addEventListener('pointerdown', e => { e.preventDefault(); endChapter(); });
 $('gameTitle').textContent = GAME_TITLE; document.title = GAME_TITLE;
-window.__intro = { open: openIntro, go: introGo, at(ms) { intro.t0 = performance.now() - ms; } };   // for screenshots
+window.__intro = { open: openIntro, end: () => openIntro('end'), go: introGo, at(ms) { intro.t0 = performance.now() - ms; } };   // for screenshots
 loadLevel(save.level || 0);
 // first visit: the prologue (automated test browsers skip it)
 try { if (!localStorage.getItem('lx.introSeen') && !navigator.webdriver) openIntro(); } catch (e) {}
