@@ -23,8 +23,6 @@
   #stageWrap { position:relative; margin-top:12px; border-radius:3px 8px 8px 3px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.6), inset 14px 0 18px -10px rgba(70,50,30,.35); background:var(--paper); max-width:100%; perspective:1800px; }
   #pageHead { display:flex; justify-content:space-between; align-items:baseline; padding:6px 18px 0; font:700 26px Caveat, cursive; color:#3a2a1e; }
   #pageHead #pgNo { font-weight:500; font-size:20px; color:#6a5440; }
-  .flip { position:absolute; left:0; transform-origin:left center; pointer-events:none; animation:flip .75s cubic-bezier(.45,.05,.55,.95) forwards; box-shadow:0 0 40px rgba(0,0,0,.35); backface-visibility:hidden; }
-  @keyframes flip { 0% { transform:rotateY(0deg); filter:brightness(1); } 100% { transform:rotateY(-110deg); filter:brightness(.55); opacity:.2; } }
   canvas#view { display:block; max-width:100%; }
   #card { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(40,28,18,.28); transition:opacity .35s; }
   #card.hide { opacity:0; pointer-events:none; }
@@ -83,6 +81,8 @@
   /* the intro: a short animated prologue drawn in the notebook, before page 1 */
   #intro { position:fixed; inset:0; z-index:50; background:#140f0b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
   #intro.hide { display:none; }
+  #chap { position:fixed; inset:0; z-index:45; display:block; width:100vw; height:100vh; cursor:pointer; }
+  #chap.hide { display:none; }
   #introCv { display:block; border-radius:3px 8px 8px 3px; box-shadow:0 18px 60px rgba(0,0,0,.7); cursor:pointer; }
   #introBar { display:flex; gap:18px; align-items:center; color:var(--mute); font:500 13px Inter, sans-serif; }
   #introBar button { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:4px 12px; font:600 13px Inter, sans-serif; cursor:pointer; }
@@ -91,6 +91,7 @@
 </style>
 </head>
 <body>
+<canvas id="chap" class="hide"></canvas>
 <div id="intro" class="hide"><canvas id="introCv"></canvas>
   <div id="introBar"><span id="introHint">click or Space: next · ← back</span><button id="introSkip" type="button">Skip intro (Esc)</button></div></div>
 <main>
@@ -158,14 +159,8 @@ let filmUsed = 0;
 let cardOpen = true, deadTimer = 0, wonShown = false, flash = 0;
 let bgCache = null, grain = null, pvCanvas = null, thumbs = [];
 
-function turnPage() {   // the old page turns over the new one
-  if (!L || !view.width) return;
-  const c = document.createElement('canvas'); c.width = view.width; c.height = view.height; c.getContext('2d').drawImage(view, 0, 0);
-  c.className = 'flip'; c.style.width = view.style.width; c.style.height = view.style.height; c.style.top = view.offsetTop + 'px';
-  $('stageWrap').appendChild(c); setTimeout(() => c.remove(), 800);
-}
 function loadLevel(i) {
-  const turning = L != null; turnPage();
+  const prevSnap = L && view.width && i !== levelIdx ? copyCanvas(view) : null, newPage = L == null || i !== levelIdx;
   levelIdx = (i + LX_LEVELS.length) % LX_LEVELS.length;
   save.level = levelIdx; persist();
   L = LX.compile(LX_LEVELS[levelIdx]);
@@ -181,12 +176,13 @@ function loadLevel(i) {
     levelIdx === 0 ? '' : 'Assumption to break: ' + L.assumption.toLowerCase());
   const fd = LX_LEVELS[levelIdx].find;
   $('hint').innerHTML = (fd ? `<b>Find</b> ${fd.name} · ` : '') + L.hint; tipsShown = 0; showTips();
-  if (turning) { $('card').classList.add('hide'); setTimeout(() => { if (cardOpen) $('card').classList.remove('hide'); }, 650); }
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
   dots(); buildStrip(); hud();
   setTimeout(() => { const sol = LX.solve(L); par = sol ? sol.film : null; hud(); }, 30);
+  if (newPage) playChapter(prevSnap);
 }
+function copyCanvas(src) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c; }
 
 function dots() {
   $('dots').innerHTML = LX_LEVELS.map((d, i) =>
@@ -1187,7 +1183,7 @@ function drawObjects(g, fA, fB, t, alpha, time) {
     const x = lerp(a[0], b[0], h), y = lerp(a[1], b[1], h);
     const dir = Math.sign(b[0] - a[0]) || 1;
     const moving = a[0] !== b[0] || a[1] !== b[1];
-    drawObj(g, o, x, y, dir, alpha, time, moving ? t * Math.PI * 2 : 0, 0, id);
+    drawObj(g, o, x, y, dir, alpha, time, moving ? h * Math.PI * 2 : 0, 0, id);   // one stride per cell, following the eased position
   });
 }
 function drawObj(g, o, x, y, dir, alpha, time, step, back, id) {
@@ -1406,6 +1402,7 @@ function loop(now) {
   const dt = Math.min(80, now - last); last = now;
   if (intro.open) { introFrame(now); requestAnimationFrame(loop); return; }
   update(dt); render(now);
+  if (chap.on) chapFrame(now);
   if (now - lastHud > 60) { hud(); lastHud = now;
     // full screen: once the film strip and message have laid out, make sure the page still fits
     if (document.body.classList.contains('fs') && document.querySelector('main').offsetHeight > innerHeight + 2) { resize(); buildStrip(); }
@@ -1424,7 +1421,7 @@ const SHOTS = [
   { dur: 6500, cap: [] },
   { dur: 13000, cap: ['Paris, spring 1839. Your father, Aubert, makes daguerreotypes: pictures kept on a silvered plate.', 'A plate needs minutes of stillness. Whatever moves is never kept.', '"Hold still," he tells you. You never could.'] },
   { dur: 10000, cap: ['Three nights ago he went out with his camera and did not come home.', 'In his studio under the Tour Saint-Jacques, the camera is still rolling.'] },
-  { dur: 9000, cap: ['Chalked above his bench, in his hand.'] },
+  { dur: 9000, cap: ['Chalked above his bench, in his hand.'], chalk: ['My plates do not keep a picture.', 'They keep the moment.', 'Keep moving, and you may walk in.', 'Stand still too long, and you are kept.'] },
   { dur: 15000, top: true, cap: ['Choose moments on the camera\u2019s film and you step inside their photograph. Time stops.', 'Light that moved while the plate was open stays: a lamp that crossed the water is now a bridge you can walk on.', 'People who kept moving are gone. Step out again whenever you like.'] },
   { dur: 7000, cap: ['He has left you his notebook, one page at a time, all across Paris.', 'Find him.'] },
 ];
@@ -1454,17 +1451,48 @@ function introSize() {
   intro.bg = {};
 }
 function openIntro() {
-  intro.open = true; intro.shot = 0; intro.t0 = performance.now(); $('intro').classList.remove('hide');
+  intro.open = true; intro.shot = 0; intro.t0 = performance.now(); intro.snapT0 = null; chap.on = false; $('chap').classList.add('hide'); $('intro').classList.remove('hide');
   DPR = Math.min(2, window.devicePixelRatio || 1); introSize();
 }
 function closeIntro() {
   if (!intro.open) return; intro.open = false; $('intro').classList.add('hide');
   try { localStorage.setItem('lx.introSeen', '1'); } catch (e) {}
   resize(); buildStrip(); hud(); intro.bg = {};
+  playChapter(null);                 // and into page 1: the notebook opens on it
 }
-function introGo(d) {
+// Reading time. Captions type at about 22 characters a second, people read at about 14: a shot moves on by
+// itself only once its text is fully typed and there has been time to read all of it, plus 2.5 s.
+const CAP_PER = 1700, CAP_CPS = 38 / CAP_PER;      // the typing speed capText uses
+const typedAt = lines => 400 + lines.reduce((a, l) => a + Math.max(CAP_PER, l.length / CAP_CPS) + 500, 0);
+function typingDone(sh) { return Math.max(typedAt(sh.cap), sh.chalk ? 600 + (sh.chalk.length - 1) * 1500 + sh.chalk[sh.chalk.length - 1].length * 40 : 0); }
+function shotDur(sh) {
+  const chars = sh.cap.join('').length + (sh.chalk ? sh.chalk.join('').length : 0);
+  return Math.max(sh.dur, Math.max(typingDone(sh), 400 + chars / 14 * 1000) + 2500);
+}
+function introGo(d, byHand) {
+  const now = performance.now(), sh = SHOTS[intro.shot];
+  if (d > 0 && byHand && now - intro.t0 < typingDone(sh)) { intro.t0 = now - typingDone(sh); return; }   // first click: finish the text
   const n = intro.shot + d; if (n < 0) return; if (n >= SHOTS.length) return closeIntro();
-  intro.shot = n; intro.t0 = performance.now();
+  if (d > 0) {        // keep the page we are leaving, to turn it over (the first one is the cover, which opens)
+    const c = intro.snap || (intro.snap = document.createElement('canvas')); c.width = intro.cv.width; c.height = intro.cv.height; c.getContext('2d').drawImage(intro.cv, 0, 0);
+    intro.snapCover = intro.shot === 0; intro.snapT0 = now;
+  } else intro.snapT0 = null;
+  intro.shot = n; intro.t0 = now;
+}
+// A leaf of the notebook turning over its spine. img: what is on it (canvas); (hx, y) the spine at the leaf's top;
+// w, h its size; a: 0 = lying flat to the right of the spine, PI = flat to the left. back: what is on its other side.
+// Drawn in vertical strips that lift toward the reader as it rises, so it reads as a page and not a squashed picture.
+function drawLeaf(g, img, back, hx, y, w, h, a, backTint) {
+  const N = 28, front = a < Math.PI / 2, wc = Math.abs(Math.cos(a)) * w, lift = Math.sin(a) * 0.14, src = front ? img : back;
+  for (let i = 0; i < N; i++) {
+    const u0 = i / N, u1 = (i + 1) / N, f = 1 + lift * u1, dy = y - (f - 1) * h / 2;
+    const x0 = front ? hx + u0 * wc : hx - u1 * wc;
+    if (src) { const sx = front ? u0 * src.width : (1 - u1) * src.width; g.drawImage(src, sx, 0, src.width / N + 0.5, src.height, x0, dy, wc / N + 0.6, h * f); }
+    else { g.fillStyle = backTint || PAPER; g.fillRect(x0, dy, wc / N + 0.6, h * f); }
+  }
+  const sh = g.createLinearGradient(hx, 0, front ? hx + wc : hx - wc, 0);       // the page darkens as it stands up
+  sh.addColorStop(0, `rgba(30,20,12,${0.35 * Math.sin(a)})`); sh.addColorStop(1, `rgba(30,20,12,${0.12 * Math.sin(a)})`);
+  g.fillStyle = sh; g.fillRect(front ? hx : hx - wc, y - lift * h / 2, wc, h * (1 + lift));
 }
 function capText(g, lines, t, W, H, top) {          // the caption types itself, line after line, in his handwriting's neighbour
   if (!lines.length) return;
@@ -1497,26 +1525,25 @@ function introFrame(now) {
   } else if (intro.shot === 1) {                    // the Boulevard du Temple at noon: the lesson of the plate
     g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
     drawStandCamera(g, now, false, [3.2 * C, 7 * C]);
-    drawPerson(g, 2.2, 5, 2, 1, 0, 1, 'kept', false, 0);                         // father, behind his camera
+    drawPerson(g, 2.2, 6, 2, 1, 0, 1, 'kept', false, 0);                         // father, behind his camera
     drawKept(g, 11, 6, 1, 1, now, true, 0);                                       // the bootblack, still at his box
-    const fid = Math.sin(now / 160) * 0.12;                                       // the boy cannot keep still
-    drawPlayer(g, 5.6 + fid, 6 - Math.abs(Math.sin(now / 230)) * 0.12, Math.sin(now / 900) > 0 ? 1 : -1, now / 90, false);
+    // the boy cannot keep still: he shifts his weight from foot to foot and keeps turning round (feet stay on the ground)
+    drawPlayer(g, 5.6 + Math.sin(now / 700) * 0.06, 6, Math.sin(now / 900) > 0 ? 1 : -1, Math.sin(now / 260) * 0.9, false);
     for (let i = 0; i < 3; i++) {                                                 // the crowd: it walks through the picture and is never kept
       const x = ((t / 1000 * (0.9 + i * 0.25) + i * 5) % 20) - 2, a = t > 6500 ? Math.max(0.12, 1 - (t - 6500) / 2500) : 1;
-      drawPerson(g, x, 5, 2, 1, x * 2.2, a, 'walker', t > 6500, i);
+      drawPerson(g, x, 6, 2, 1, x * Math.PI * 2, a, 'walker', t > 6500, i);         // one stride per cell walked
     }
   } else if (intro.shot === 2) {                    // night: the studio, the camera still rolling, nobody
     g.drawImage(introBg('saint-jacques', true)[v], 0, 0, W, H);
     drawStandCamera(g, now, false, [6.5 * C, 7 * C]);
     blot(g, 6.95 * C, 5.6 * C, C * 1.6, '#f2b84a', 0.45 + 0.1 * Math.sin(now / 300));   // its lens still open
-    drawPlayer(g, Math.min(4, -1 + t / 900), 6, 1, t / 90, false);
+    { const bx = Math.min(4, -1 + t / 900); drawPlayer(g, bx, 6, 1, bx * Math.PI * 2, false); }
   } else if (intro.shot === 3) {                    // the rule, chalked on the wall
     g.fillStyle = '#3b3430'; g.fillRect(0, 0, W, H);
     const k = K(9); g.globalAlpha = fadeIn;
     sPoly(g, k, [[C * 1.2, C * 0.9], [W - C * 1.2, C * 0.9], [W - C * 1.2, H * 0.62], [C * 1.2, H * 0.62]], true, 0.45, lineW('pencil') * 1.4, 1, '230,225,210');
     g.font = `700 ${C * 0.5}px Caveat, cursive`; g.fillStyle = 'rgba(236,232,220,0.92)';
-    const ln = ['My plates do not keep a picture.', 'They keep the moment.', 'Keep moving, and you may walk in.', 'Stand still too long, and you are kept.'];
-    ln.forEach((s2, i) => { const n = Math.floor(Math.max(0, t - 600 - i * 1500) / 40); g.fillText(s2.slice(0, n), C * 1.8, C * 1.9 + i * C * 0.85); });
+    sh.chalk.forEach((s2, i) => { const n = Math.floor(Math.max(0, t - 600 - i * 1500) / 40); g.fillText(s2.slice(0, n), C * 1.8, C * 1.9 + i * C * 0.85); });
     drawStandCamera(g, now, false, [13.2 * C, 8.6 * C]);
     g.globalAlpha = 1;
   } else if (intro.shot === 4) {                    // the boy steps into a photograph of the canal
@@ -1527,8 +1554,8 @@ function introFrame(now) {
     pg.drawImage(introBg('canal')[live ? v : 0], 0, 0, W, H);
     if (phase === 1) for (const [t0, E] of [[0, 6]]) drawLightTrail(pg, o, t0, E, 0);
     else { const f = (t / TICK) % 10, i = f < 5 ? f : 10 - f, ii = Math.floor(i), fr = i - ii; drawLantern(pg, 5 + Math.min(5, ii + fr), 7, 1, now, 0, null); }
-    if (phase !== 1) for (let i = 0; i < 2; i++) { const x = ((t / 1000 * (0.8 + i * 0.3) + i * 7) % 20) - 2; drawPerson(pg, x, 5, 2, i ? -1 : 1, x * 2.2, 1, 'walker', false, i + 1); }
-    else drawPerson(pg, 12.5, 5, 2, 1, 0, 0.28, 'walker', true, 2);           // in the plate, only a ghost is left of a passer-by
+    if (phase !== 1) for (let i = 0; i < 2; i++) { const d = ((t / 1000 * (0.8 + i * 0.3) + i * 7) % 20) - 2, x = i ? IW - 1 - d : d; drawPerson(pg, x, 6, 2, i ? -1 : 1, d * Math.PI * 2, 1, 'walker', false, i + 1); }
+    else drawPerson(pg, 12.5, 6, 2, 1, 0, 0.28, 'walker', true, 2);           // in the plate, only a ghost is left of a passer-by
     boilStep = bs;
     if (phase === 1) {
       g.save(); g.filter = 'grayscale(1) brightness(0.86) contrast(1.5)'; g.drawImage(tmp, 0, 0, W, H); g.restore();
@@ -1538,25 +1565,96 @@ function introFrame(now) {
     if (phase === 1 && t < 4500) { g.fillStyle = `rgba(255,250,235,${(4500 - t) / 300 * 0.85})`; g.fillRect(0, 0, W, H); }   // the flash of stepping in
     // the boy: waits on the quay, steps in, walks the bridge of light, steps out on the far side
     const bx = phase === 0 ? 3.5 : phase === 1 ? Math.min(11.5, 4 + Math.max(0, t - 5200) / 700) : 11.5 + Math.min(1.5, (t - 12000) / 900);
-    drawPlayer(g, bx, 6, 1, phase === 0 ? 0 : now / 90, phase === 1);
+    drawPlayer(g, bx, 6, 1, bx * Math.PI * 2, phase === 1);      // the stride follows the distance walked: standing still at whole and half cells
   } else {                                          // the notebook opens on page 1
     g.drawImage(introBg('notre-dame')[v], 0, 0, W, H);
-    drawPlayer(g, Math.min(3, -1 + t / 800), 6, 1, t < 3200 ? t / 90 : 0, false);
+    { const bx = Math.min(3, -1 + t / 800); drawPlayer(g, bx, 6, 1, bx * Math.PI * 2, false); }
     if (t > 5200) { g.fillStyle = `rgba(20,14,10,${Math.min(1, (t - 5200) / 1500)})`; g.fillRect(0, 0, W, H); }
   }
   capText(g, sh.cap, t - 400, W, H, sh.top);
+  if (intro.snapT0 != null) {                       // the previous page (or the cover) turns away over the spine
+    const p = (now - intro.snapT0) / (intro.snapCover ? 1500 : 900);
+    if (p >= 1) intro.snapT0 = null;
+    else {
+      const a = ease(Math.min(1, p)) * Math.PI / 2, sw = Math.cos(a) * W;
+      const cast = g.createLinearGradient(sw, 0, sw + C * 2.5, 0); cast.addColorStop(0, `rgba(20,12,6,${0.4 * (1 - p)})`); cast.addColorStop(1, 'rgba(20,12,6,0)');
+      g.fillStyle = cast; g.fillRect(sw, 0, C * 2.5, H);            // its shadow on the page beneath
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawLeaf(g, intro.snap, null, 0, 0, intro.cv.width, intro.cv.height, a); g.restore();
+    }
+  }
   const k = K(1); g.font = `500 ${Math.max(12, C * 0.22)}px Inter, sans-serif`; g.fillStyle = intro.shot === 0 || intro.shot === 3 ? 'rgba(241,226,196,0.6)' : 'rgba(60,45,35,0.6)'; g.fillText(`${intro.shot + 1} / ${SHOTS.length}`, W - C * 0.9, C * 0.45);
-  if (t > sh.dur) introGo(1);
+  if (t > shotDur(sh)) introGo(1);
 }
-$('introCv').addEventListener('click', () => introGo(1));
+$('introCv').addEventListener('click', () => introGo(1, true));
 $('introSkip').addEventListener('click', e => { e.currentTarget.blur(); closeIntro(); });
 $('introBtn').addEventListener('click', e => { e.currentTarget.blur(); openIntro(); });
 addEventListener('keydown', e => {
   if (!intro.open) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  if (e.key === 'Escape') closeIntro(); else if (e.key === 'ArrowLeft') introGo(-1); else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') introGo(1);
+  if (e.key === 'Escape') closeIntro(); else if (e.key === 'ArrowLeft') introGo(-1); else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') introGo(1, true);
 }, true);
 addEventListener('resize', () => { if (intro.open) introSize(); });
+
+// ---------------- chapter opening ----------------
+// Each new page opens in the notebook: it lies open on the desk, the old page turns over the spine (on its back,
+// the title of the new chapter), and we go down into the new drawing until it is the page we play on.
+// Any key or click skips it; it never keeps a key for the game once it is over. Automated browsers skip it.
+const chap = { on: false, t0: 0, prev: null, title: null, cv: $('chap') };
+const CH = { flip0: 250, flip1: 1150, zoom0: 2000, zoom1: 2900, end: 3200 };
+function playChapter(prev) {
+  if (intro.open || (navigator.webdriver && !/[?&]chapters/.test(location.search))) return;
+  chap.on = true; chap.t0 = performance.now(); chap.prev = prev; chap.title = null;
+  chap.cv.classList.remove('hide'); chap.cv.style.opacity = 1; $('card').classList.add('hide');
+}
+function endChapter() {
+  if (!chap.on) return; chap.on = false; chap.cv.classList.add('hide'); chap.prev = chap.title = null;
+  if (cardOpen) $('card').classList.remove('hide');
+}
+function titlePage(w, h) {          // the back of the turning page: the chapter's title, in his hand
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), u = h / 9, d = LX_LEVELS[levelIdx];
+  g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(110,130,170,0.18)'; g.lineWidth = Math.max(1, u * 0.02); for (let y = u * 1.2; y < h - u * 0.4; y += u * 0.55) { g.beginPath(); g.moveTo(u * 0.5, y); g.lineTo(w - u * 0.5, y); g.stroke(); }
+  g.textAlign = 'center'; g.fillStyle = '#6a5440'; g.font = `500 ${u * 0.42}px Caveat, cursive`; g.fillText(`p. ${levelIdx + 1}`, w / 2, u * 1.4);
+  const place = d.landmark ? (d.landmark.caption || LX_LANDMARKS.place(d.landmark.id)) : '';
+  g.fillStyle = '#2a211c'; g.font = `700 ${u * 1.2}px Caveat, cursive`; g.fillText(place || L.name, w / 2, u * 3.7);
+  g.fillStyle = '#7a5a2a'; g.font = `italic 500 ${u * 0.66}px "Cormorant Garamond", Georgia, serif`; if (place) g.fillText(L.name, w / 2, u * 4.7);
+  if (d.note) { g.fillStyle = 'rgba(42,33,28,0.8)'; g.font = `600 ${u * 0.52}px Caveat, cursive`; g.fillText(d.note.replace(/^"|"$/g, ''), w / 2, u * 6.2, w - u); }
+  g.textAlign = 'left'; return c;
+}
+function chapFrame(now) {
+  const t = now - chap.t0; if (t >= CH.end) return endChapter();
+  const cv = chap.cv, D = DPR, iw = innerWidth, ih = innerHeight;
+  if (cv.width !== Math.round(iw * D) || cv.height !== Math.round(ih * D)) { cv.width = Math.round(iw * D); cv.height = Math.round(ih * D); }
+  const g = cv.getContext('2d'), T = view.getBoundingClientRect(), r = T.width / T.height;
+  let pw = Math.min(iw * 0.42, ih * 0.7 * r); const ph = pw / r;
+  if (!chap.title) chap.title = titlePage(Math.round(pw * D), Math.round(ph * D));
+  // the right-hand page travels from its place in the open book to exactly where the playing page is
+  const z = ease(Math.max(0, Math.min(1, (t - CH.zoom0) / (CH.zoom1 - CH.zoom0)))), s = lerp(1, T.width / pw, z);
+  const rx = lerp(iw / 2, T.left, z), ry = lerp(ih / 2 - ph / 2, T.top, z);
+  g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = '#140f0b'; g.fillRect(0, 0, iw, ih);
+  const vg = g.createRadialGradient(iw / 2, ih / 2, ih * 0.2, iw / 2, ih / 2, iw * 0.7); vg.addColorStop(0, 'rgba(70,48,30,0.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vg; g.fillRect(0, 0, iw, ih);
+  g.setTransform(D * s, 0, 0, D * s, D * rx, D * ry);            // book space: the spine at x = 0, pages pw x ph
+  const m = pw * 0.035;
+  g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(-pw - m + m * 0.6, -m + m * 0.9, 2 * (pw + m), ph + 2 * m);   // its shadow on the desk
+  g.fillStyle = '#4a2f1f'; g.fillRect(-pw - m, -m, 2 * (pw + m), ph + 2 * m);                                  // the leather cover
+  g.fillStyle = PAPER; g.fillRect(-pw, 0, pw, ph);
+  const fp = Math.max(0, Math.min(1, (t - CH.flip0) / (CH.flip1 - CH.flip0))), a = ease(fp) * Math.PI;
+  g.drawImage(view, 0, 0, pw, ph);                                // the new page, already alive under the old one
+  if (fp >= 1) g.drawImage(chap.title, -pw, 0, pw, ph);
+  else if (fp <= 0) { if (chap.prev) g.drawImage(chap.prev, 0, 0, pw, ph); else { g.fillStyle = PAPER; g.fillRect(0, 0, pw, ph); } }   // a blank page first, if nothing came before
+  else {
+    {
+      const sw = Math.cos(a) * pw;
+      if (a < Math.PI / 2) { const cast = g.createLinearGradient(sw, 0, sw + pw * 0.25, 0); cast.addColorStop(0, `rgba(20,12,6,${0.35 * Math.sin(a)})`); cast.addColorStop(1, 'rgba(20,12,6,0)'); g.fillStyle = cast; g.fillRect(sw, 0, pw * 0.25, ph); }
+      drawLeaf(g, chap.prev, chap.title, 0, 0, pw, ph, a);
+    }
+  }
+  const sp = g.createLinearGradient(-pw * 0.06, 0, pw * 0.06, 0); sp.addColorStop(0, 'rgba(40,25,12,0)'); sp.addColorStop(0.5, `rgba(40,25,12,${0.35 * (1 - z)})`); sp.addColorStop(1, 'rgba(40,25,12,0)');
+  g.fillStyle = sp; g.fillRect(-pw * 0.06, 0, pw * 0.12, ph);    // the fold of the spine
+  cv.style.opacity = t > CH.zoom1 ? 1 - (t - CH.zoom1) / (CH.end - CH.zoom1) : 1;
+}
+addEventListener('keydown', e => { if (!chap.on) return; e.preventDefault(); e.stopImmediatePropagation(); endChapter(); }, true);
+$('chap').addEventListener('pointerdown', e => { e.preventDefault(); endChapter(); });
 $('gameTitle').textContent = GAME_TITLE; document.title = GAME_TITLE;
 window.__intro = { open: openIntro, go: introGo, at(ms) { intro.t0 = performance.now() - ms; } };   // for screenshots
 loadLevel(save.level || 0);
