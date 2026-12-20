@@ -88,6 +88,22 @@
   #introBar button { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:4px 12px; font:600 13px Inter, sans-serif; cursor:pointer; }
   #introBar button:hover { border-color:var(--gold); }
   #introBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
+  /* end of a page: what you found, the clue, the score, and the way on */
+  #win { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(30,20,12,.35); transition:opacity .45s; }
+  #win.hide { opacity:0; pointer-events:none; }
+  #win .box { max-width:560px; padding:22px 30px 20px; text-align:center; background:#f4ecda; color:var(--inkc); transform:rotate(.8deg) translateY(0); box-shadow:0 12px 34px rgba(0,0,0,.4); border-radius:2px; transition:transform .45s; }
+  #win.hide .box { transform:rotate(.8deg) translateY(24px); }
+  #win .n { color:#7a6650; font:500 20px Caveat, cursive; }
+  #win h2 { font:700 38px/1.05 "Cormorant Garamond", Georgia, serif; margin:4px 0 8px; }
+  #win p { margin:0 0 10px; font:400 18px/1.35 "Cormorant Garamond", Georgia, serif; }
+  #win .clue { color:#7a3a20; font:700 24px/1.2 Caveat, cursive; margin:4px 0 12px; }
+  #win .clue:empty, #win .score:empty { display:none; }
+  #win .score { color:#7a6650; font:600 13px Inter, sans-serif; margin-bottom:14px; }
+  #win .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  #win button { font:600 15px Inter, sans-serif; border-radius:999px; padding:8px 18px; cursor:pointer; border:1px solid #8a6a4a; background:transparent; color:#3a2a1e; }
+  #win button.go { background:#3a2a1e; color:#f4ecda; border-color:#3a2a1e; }
+  #win button kbd { background:rgba(255,255,255,.15); color:inherit; border-color:rgba(255,255,255,.3); margin-left:6px; }
+  #win button:not(.go) kbd { background:#efe6d1; border-color:#c9b896; }
 </style>
 </head>
 <body>
@@ -106,6 +122,8 @@
     <div id="pageHead"><span id="pgTitle"></span><span id="pgNo"></span></div>
     <canvas id="view"></canvas>
     <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardS" class="story"></p><div class="note" id="cardM"></div><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
+    <div id="win" class="hide"><div class="box"><div class="n" id="winN"></div><h2 id="winT"></h2><p id="winX"></p><div class="clue" id="winC"></div><div class="score" id="winS"></div>
+      <div class="btns"><button id="winAgain" type="button">Play again <kbd>R</kbd></button><button id="winGo" class="go" type="button">Turn the page &rarr; <kbd>Enter</kbd></button></div></div></div>
   </div>
   <div id="stripWrap">
     <div id="stripTop"><span><span id="mode">▶ moving world</span></span><span id="stripHelp"></span><span id="score"></span></div>
@@ -156,10 +174,17 @@ const held = { '-1': false, '1': false };
 let recorded = new Set();              // frames the camera has seen
 let sel = null, active = 0;            // chosen runs of frames on the strip, and which run the keys edit
 let filmUsed = 0;
-let cardOpen = true, deadTimer = 0, wonShown = false, flash = 0;
+let cardOpen = true, deadTimer = 0, wonShown = false, flash = 0, winOpen = false;
+function hideWin() { winOpen = false; $('win').classList.add('hide'); }
+function winGo() {
+  hideWin(); const end = LX_LEVELS[levelIdx].ending;
+  if (levelIdx < LX_LEVELS.length - 1) return loadLevel(levelIdx + 1);
+  if (end) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' });
+}
 let bgCache = null, grain = null, pvCanvas = null, thumbs = [];
 
 function loadLevel(i) {
+  hideWin();
   const prevSnap = L && view.width && i !== levelIdx ? copyCanvas(view) : null, newPage = L == null || i !== levelIdx;
   levelIdx = (i + LX_LEVELS.length) % LX_LEVELS.length;
   save.level = levelIdx; persist();
@@ -235,6 +260,8 @@ function showTips() {
 }
 function nextTip() { const t = LX_LEVELS[levelIdx].tips || []; if (tipsShown < t.length) { tipsShown++; showTips(); } }
 $('tipBtn').addEventListener('click', e => { e.currentTarget.blur(); nextTip(); });
+$('winGo').addEventListener('click', e => { e.currentTarget.blur(); winGo(); });
+$('winAgain').addEventListener('click', e => { e.currentTarget.blur(); hideWin(); loadLevel(levelIdx); });
 function showCard(story, note, text, as, label) {
   $('cardS').textContent = story; $('cardM').textContent = note; $('cardX').textContent = text; $('cardA').textContent = as;
   if (label) { $('cardN').textContent = label.n; $('cardT').textContent = label.t; }
@@ -256,15 +283,21 @@ function setState(n, dur, carried) {
     const prev = save.best[L.id]; if (prev == null || filmUsed < prev) save.best[L.id] = filmUsed;
     persist(); dots();
     const fd = LX_LEVELS[levelIdx].find || { kind: 'door', name: 'the door', text: 'Through the door.' }, clue = LX_LEVELS[levelIdx].clue;
-    let m = fd.text + (clue ? ' ' + clue : '');
+    // the page is done: say so plainly, show what he found and the clue, and offer the way on
+    const last = levelIdx === LX_LEVELS.length - 1, end = LX_LEVELS[levelIdx].ending;
+    let score = '';
     if (L.allow.camera) {
-      m += ` You used ${filmUsed} frame${filmUsed === 1 ? '' : 's'} of film.`;
-      if (par != null) m += filmUsed <= par ? ' That is par. ★' : ` Par is ${par}: there is a thriftier way.`;
+      score = `Film used: ${filmUsed} frame${filmUsed === 1 ? '' : 's'}`;
+      if (par != null) score += filmUsed <= par ? ` · par ${par} ★` : ` · par is ${par}: there is a thriftier way`;
     }
-    m += levelIdx < LX_LEVELS.length - 1 ? ' Press N to turn the page.' : ' That was the last page.';
-    setMsg(m, 'good');
-    const end = LX_LEVELS[levelIdx].ending;
-    if (end) setTimeout(() => { if (wonShown) showCard(end, '', '', 'The end of the prototype. Thank you for playing.', { n: 'Epilogue', t: 'Father' }); }, 1400);
+    $('winN').textContent = `Page ${levelIdx + 1} of ${LX_LEVELS.length} · done`;
+    $('winT').textContent = fd.kind === 'door' ? 'Through the door' : 'You found ' + (fd.name || 'it');
+    $('winX').textContent = fd.text || '';
+    $('winC').textContent = clue || '';
+    $('winS').textContent = score;
+    $('winGo').innerHTML = last ? (end ? 'Read the ending' : 'The end') + ' &rarr; <kbd>Enter</kbd>' : 'Turn the page &rarr; <kbd>Enter</kbd>';
+    setMsg(last ? 'That was the last page.' : 'Page done. Enter or N turns the page.', 'good');
+    setTimeout(() => { if (wonShown) { winOpen = true; $('win').classList.remove('hide'); } }, 900);   // let the pick-up land first
   }
 }
 
@@ -455,13 +488,14 @@ let lastWalk = 0;
 function key(k, down, repeat, shift) {
   if (down && cardOpen) { $('card').classList.add('hide'); cardOpen = false; if (!'nNpP'.includes(k)) return; }
   if (!down) return;
+  if (winOpen && (k === 'Enter' || k === ' ' || k === 'n' || k === 'N')) return winGo();
   if (k === 'n' || k === 'N') return loadLevel(levelIdx + 1);
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
   if (k === 'h' || k === 'H') return nextTip();
   if (k === 'f' || k === 'F') return toggleFullscreen();
   if (S.dead) return;
-  if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { restore(h); wonShown = false; setMsg('Undone.'); } return; }
+  if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { hideWin(); restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
     if (repeat) return;              // holding the key walks on its own (see update)
@@ -489,7 +523,7 @@ function key(k, down, repeat, shift) {
   }
   if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
-const KEYS = new Set(['f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
+const KEYS = new Set(['Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') held[-1] = false; if (e.key === 'ArrowRight' || e.key === 'd') held[1] = false; });
 addEventListener('blur', () => { held[1] = held[-1] = false; });
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
