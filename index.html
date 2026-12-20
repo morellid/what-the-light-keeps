@@ -1463,7 +1463,7 @@ const SHOTS = [
 // The ending: the father, kept in silver on the boulevard, comes back; one last plate of the two of them; home.
 const END_SHOTS = [
   { dur: 11000, cap: ['His old camera still stands where he left it, its lens open for three days. You close it.', 'For the first time in three days, the plate stops keeping.'] },
-  { dur: 12000, cap: ['The colour comes back into him slowly, from the ground up. He blinks, like a man after a long sleep.', '"You found me," he says. "You never could stand still. I counted on it."'] },
+  { dur: 16000, cap: ['The colour comes back into him slowly, from the ground up. He blinks, like a man after a long sleep.', '"You found me," he says. "You never could stand still. I counted on it."'] },
   { dur: 13000, cap: ['"I wanted to keep one moment forever," he says. "I picked the wrong one."', 'He sets up one more plate. This time you both hold still.'] },
   { dur: 10000, cap: ['"Walk home with me."'] },
   { dur: 9000, cap: [] },
@@ -1639,11 +1639,41 @@ function drawFatherKept(g, x, rise, W, H) {
   const tmp = intro.fig || (intro.fig = document.createElement('canvas')); if (tmp.width !== W * DPR) { tmp.width = W * DPR; tmp.height = H * DPR; }
   const pg = tmp.getContext('2d'); pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, tmp.width, tmp.height); pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.lineCap = 'round';
   drawPerson(pg, x, 6, 2, -1, 0, 1, 'kept', false, 0);
-  const top = 7 * C - rise * 2.6 * C;              // the colour line, rising from the feet
-  g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip(); g.filter = 'grayscale(1) brightness(1.25) contrast(0.85)'; g.globalAlpha = 0.8; g.drawImage(tmp, 0, 0, W, H); g.restore();
-  if (rise <= 0) { blot(g, (x + 0.5) * C, 5.6 * C, C * 1.1, '#cfd8e4', 0.35); return; }
+  const top = 7 * C - rise * 2.1 * C, now = performance.now(), cx = (x + 0.5) * C;     // the colour line, rising from the feet
+  if (rise < 1) {                                   // above it he is still the plate: cold silver, with a mirror's sheen
+    blot(g, cx, 5.9 * C, C * 1.3, '#bcd0ea', 0.45 * (1 - rise));
+    g.save(); g.beginPath(); g.rect(0, 0, W, top); g.clip();
+    g.filter = `grayscale(1) brightness(1.45) contrast(0.75) drop-shadow(0 0 ${C * 0.12}px rgba(210,228,255,0.95))`; g.globalAlpha = 0.85; g.drawImage(tmp, 0, 0, W, H);
+    g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
+    const k = K(77);
+    for (let i = 0; i < 14; i++) {                  // glints on the silver
+      const gx = cx + (k() - 0.5) * C * 0.9, gy = 7 * C - k() * 1.9 * C, a = Math.max(0, Math.sin(now / 260 + i * 1.7));
+      if (gy < top) { g.fillStyle = `rgba(255,255,255,${0.7 * a})`; g.fillRect(gx - 1, gy - 1, 2.5, 2.5); }
+    }
+    g.restore();
+  }
+  if (rise <= 0) return;
   g.save(); g.beginPath(); g.rect(0, top, W, H - top); g.clip(); g.drawImage(tmp, 0, 0, W, H); g.restore();
-  if (rise < 1) { g.fillStyle = 'rgba(255,245,220,0.5)'; g.fillRect((x - 0.1) * C, top - 2, C * 1.2, 4); }
+  if (rise < 1) {                                   // the line itself: warm light climbing him, throwing off sparks
+    const gr = g.createLinearGradient(0, top - C * 0.18, 0, top + C * 0.18); gr.addColorStop(0, 'rgba(255,220,150,0)'); gr.addColorStop(0.5, 'rgba(255,236,190,0.95)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+    g.fillStyle = gr; g.fillRect(cx - C * 0.55, top - C * 0.18, C * 1.1, C * 0.36);
+    blot(g, cx, top, C * 0.7, '#ffd890', 0.45);
+    for (let i = 0; i < 6; i++) { const ph = ((now / 900) + i / 6) % 1, sx = cx + Math.sin(i * 2.3 + now / 700) * C * 0.45; g.fillStyle = `rgba(255,226,160,${0.8 * (1 - ph)})`; g.beginPath(); g.arc(sx, top - ph * C * 0.6, 1.6, 0, 6.283); g.fill(); }
+  }
+}
+// move the camera in on a point of the page (cells), never past its edges
+function zoomTo(g, s, fx, fy, W, H) {
+  const hw = W / (2 * s), hh = H / (2 * s), cx = Math.max(hw, Math.min(W - hw, fx * C)), cy = Math.max(hh, Math.min(H - hh, fy * C));
+  g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-cx, -cy);
+}
+// his arm round the boy (drawn over the boy): from the father's shoulder to the boy's back
+function drawHug(g, fx, bx) {
+  FG = { g, k: K(31), ghost: false, j: 0.4 };
+  const d = ((fx - bx) * U);                       // in his own (mirrored) space the boy is d units in front of him
+  withFig(g, (fx + 0.5) * C, 7 * C, -1, 1, () => {
+    limb([[-2, -126], [d * 0.35, -92], [d - 2, -62]], 8, '#5a514b');   // shoulder, elbow low, hand on the boy's shoulder
+    fl(circ(d, -61, 3.6), '#e6cfb4');
+  });
 }
 function endFrame(g, t, now, W, H, v) {
   const s = intro.shot;
@@ -1656,21 +1686,31 @@ function endFrame(g, t, now, W, H, v) {
     if (!closed) blot(g, 12.05 * C, 5.6 * C, C * 1.5, '#f2b84a', 0.5 + 0.1 * Math.sin(now / 250));
     else { g.fillStyle = '#1a1412'; g.beginPath(); g.arc(12.02 * C, 5.6 * C, C * 0.09, 0, 6.283); g.fill(); }     // the lens cap on
     const bx = Math.min(10.6, -1 + t / 520); drawPlayer(g, bx, 6, 1, bx < 10.6 ? bx * Math.PI * 2 : 0, false);
-  } else if (s === 1) {                             // the colour comes back into him
+  } else if (s === 1) {                             // the colour comes back into him: we go in close
+    const z = ease(Math.max(0, Math.min(1, t / 2800)));
+    g.save(); zoomTo(g, lerp(1, 2.5, z), lerp(IW / 2, 7.9, z), lerp(IH / 2, 5.9, z), W, H);
     g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
     drawKept(g, 2.5, 6, 1, 1, now, true, 0);
     drawStandCamera(g, now, false, [11.6 * C, 7 * C]);
-    const rise = Math.max(0, Math.min(1, (t - 800) / 4500)), bx = t < 6000 ? 10.6 : Math.max(6.3, 10.6 - (t - 6000) / 450);
+    const rise = Math.max(0, Math.min(1, (t - 1800) / 6000));
+    // the boy waits, then comes round in front of him, and at last steps into his arm
+    const bx = t < 8200 ? 10.6 : t < 10400 ? Math.max(6.6, 10.6 - (t - 8200) / 550) : Math.min(7.0, 6.6 + (t - 10400) / 1500);
+    if (t > 10400) blot(g, 7.6 * C, 6.2 * C, C * 1.4, '#f2b84a', Math.min(0.35, (t - 10400) / 3000));
     drawFatherKept(g, 7.5, rise, W, H);
-    drawPlayer(g, bx, 6, bx > 6.3 ? -1 : 1, bx * Math.PI * 2, false);      // round in front of him, to see his face
+    drawPlayer(g, bx, 6, t < 8200 ? -1 : bx > 6.6 && t < 10400 ? -1 : 1, t >= 8200 && t < 10400 && bx > 6.6 ? bx * Math.PI * 2 : 0, false);
+    if (t > 11200) drawHug(g, 7.5, bx);
+    g.restore();
   } else if (s === 2) {                             // one more plate: the two of them, holding still
     const tmp = intro.tmp || (intro.tmp = document.createElement('canvas')); if (tmp.width !== W * DPR) { tmp.width = W * DPR; tmp.height = H * DPR; }
     const pg = tmp.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.lineCap = 'round';
     const shot = t > 6500, bs = boilStep; if (shot) boilStep = 0;
+    pg.save(); pg.clearRect(0, 0, W, H); zoomTo(pg, shot ? 2.1 : 1.6, shot ? 8.4 : 6.6, 5.8, W, H);    // the plate frames only the two of them
     pg.drawImage(introBg('boulevard')[shot ? 0 : v], 0, 0, W, H);
-    drawStandCamera(pg, now, shot, [3.2 * C, 7 * C]);
+    if (!shot) drawStandCamera(pg, now, shot, [3.2 * C, 7 * C]);
     drawPerson(pg, 8.2, 6, 2, -1, 0, 1, 'kept', false, 0);
-    drawPlayer(pg, 9.2, 6, -1, 0, false);
+    drawPlayer(pg, 8.75, 6, -1, 0, false);
+    drawHug(pg, 8.2, 8.75);
+    pg.restore();
     boilStep = bs;
     if (shot) {
       g.save(); g.filter = 'grayscale(1) brightness(0.9) contrast(1.4)'; g.drawImage(tmp, 0, 0, W, H); g.restore();
@@ -1680,12 +1720,14 @@ function endFrame(g, t, now, W, H, v) {
       if (t < 7000) { g.fillStyle = `rgba(255,250,235,${(7000 - t) / 500 * 0.9})`; g.fillRect(0, 0, W, H); }
     } else g.drawImage(tmp, 0, 0, W, H);
   } else if (s === 3) {                             // dusk: home, together
+    const x = 4 + t / 700;
+    g.save(); zoomTo(g, 1.7, x, 5.6, W, H);
     g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
     g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(236,196,170)'; g.fillRect(0, 0, W, H); g.restore();
     blot(g, W * 0.85, H * 0.3, C * 4, '#f2a948', 0.35);
-    const x = 5 + t / 700;
     drawPerson(g, x, 6, 2, 1, x * Math.PI * 2, 1, 'walker', false, 0);           // a gentleman again, cane and all
-    drawPlayer(g, x - 0.9, 6, 1, (x - 0.9) * Math.PI * 2, false);
+    drawPlayer(g, x - 0.45, 6, 1, (x - 0.45) * Math.PI * 2 * 1.4, false);
+    g.restore();
   } else {                                          // the notebook closes
     g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H);
     const lg = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); lg.addColorStop(0, 'rgba(120,80,50,0.5)'); lg.addColorStop(1, 'rgba(20,10,5,0.6)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
