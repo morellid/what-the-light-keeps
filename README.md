@@ -1,10 +1,12 @@
-# Long exposure - prototype
+# What the Light Keeps
 
-Playable proof of concept for principle 1 in [docs/insight-game-principles.md](../../docs/insight-game-principles.md): *shutter speed as a verb*. You see the world only through a photograph, and what the photograph shows is what is solid.
+**Play it: https://morellid.github.io/what-the-light-keeps/**
+
+A puzzle platformer prototype (working name *Long exposure*), built around one insight-game principle: *shutter speed as a verb*. You see the world only through a photograph, and what the photograph shows is what is solid.
 
 ## Run it
 
-Open `index.html` in a browser (no build, no server, no dependencies besides two Google Fonts). Progress is saved in `localStorage`.
+Open `index.html` in a browser (no build, no server, no dependencies besides two Google Fonts). The published page also loads `ph.js`: cookieless PostHog pageviews, nothing stored in the browser; opened from disk it does nothing useful. Progress is saved in `localStorage`.
 
 `node solve.js` solves every level by brute force and runs each level's checks (see below). It exits non-zero if a level is unsolvable or a check fails.
 
