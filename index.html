@@ -80,14 +80,25 @@
   body.fs header { flex-wrap:nowrap; }
   body.fs #msg { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   body.fs #stageWrap { margin-top:6px; }
+  /* the intro: a short animated prologue drawn in the notebook, before page 1 */
+  #intro { position:fixed; inset:0; z-index:50; background:#140f0b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+  #intro.hide { display:none; }
+  #introCv { display:block; border-radius:3px 8px 8px 3px; box-shadow:0 18px 60px rgba(0,0,0,.7); cursor:pointer; }
+  #introBar { display:flex; gap:18px; align-items:center; color:var(--mute); font:500 13px Inter, sans-serif; }
+  #introBar button { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:4px 12px; font:600 13px Inter, sans-serif; cursor:pointer; }
+  #introBar button:hover { border-color:var(--gold); }
+  #introBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
 </style>
 </head>
 <body>
+<div id="intro" class="hide"><canvas id="introCv"></canvas>
+  <div id="introBar"><span id="introHint">click or Space: next · ← back</span><button id="introSkip" type="button">Skip intro (Esc)</button></div></div>
 <main>
   <header>
-    <h1>Long exposure</h1>
+    <h1 id="gameTitle">What the Light Keeps</h1>
     <span id="lvTitle"></span>
     <nav id="dots"></nav>
+    <button id="introBtn" type="button" title="Watch the intro again">Intro</button>
     <button id="fsBtn" type="button" title="Full screen (F)">⛶ Full screen <kbd>F</kbd></button>
   </header>
   <div id="stageWrap">
@@ -1267,8 +1278,8 @@ function drawLightTrail(g, o, t0, E, id) {
 let photoCanvas = null;
 // On the keep-yourself pages the camera is his studio camera on a tripod, aimed into the scene: it sees the boy too.
 // Pencil and a wood wash, not ink: it is scenery, you walk past it.
-function drawStandCamera(g, time, inPhoto) {
-  const fx = 0.95 * C, fy = (L.start[1] + 1) * C;
+function drawStandCamera(g, time, inPhoto, at) {
+  const fx = at ? at[0] : 0.95 * C, fy = at ? at[1] : (L.start[1] + 1) * C;
   g.save(); FG = { g, k: K(140), ghost: false, j: 0.4 };
   g.translate(fx, fy); g.scale(C / U * 1.25, C / U * 1.25); g.lineCap = 'round'; g.globalAlpha = inPhoto ? 0.5 : 0.9;
   for (const [x0, x1] of [[-20, 0], [20, 2], [4, 1]]) pn([[x1, -96], [x0 * 0.6 + x1 * 0.4, -50], [x0, 0]], 0.85, 1.5, '70,55,45');
@@ -1393,6 +1404,7 @@ function hud() {
 let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
+  if (intro.open) { introFrame(now); requestAnimationFrame(loop); return; }
   update(dt); render(now);
   if (now - lastHud > 60) { hud(); lastHud = now;
     // full screen: once the film strip and message have laid out, make sure the page still fits
@@ -1400,7 +1412,156 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
+
+// ---------------- intro ----------------
+// A prologue of six shots drawn with the game's own pens: who they are, what happened, why the boy can walk
+// into a photograph (the father's plates keep the moment itself, not its picture: keep moving and you may
+// walk in, stand still too long and you are kept), and what the plate does to light and to people.
+const GAME_TITLE = 'What the Light Keeps';
+const intro = { open: false, shot: 0, t0: 0, bg: {}, cv: $('introCv') };
+const IW = 16, IH = 9;        // the intro page is 16 x 9 cells
+const SHOTS = [
+  { dur: 6500, cap: [] },
+  { dur: 13000, cap: ['Paris, spring 1839. Your father, Aubert, makes daguerreotypes: pictures kept on a silvered plate.', 'A plate needs minutes of stillness. Whatever moves is never kept.', '"Hold still," he tells you. You never could.'] },
+  { dur: 10000, cap: ['Three nights ago he went out with his camera and did not come home.', 'In his studio under the Tour Saint-Jacques, the camera is still rolling.'] },
+  { dur: 9000, cap: ['Chalked above his bench, in his hand.'] },
+  { dur: 15000, top: true, cap: ['Choose moments on the camera\u2019s film and you step inside their photograph. Time stops.', 'Light that moved while the plate was open stays: a lamp that crossed the water is now a bridge you can walk on.', 'People who kept moving are gone. Step out again whenever you like.'] },
+  { dur: 7000, cap: ['He has left you his notebook, one page at a time, all across Paris.', 'Find him.'] },
+];
+function introBg(id, night) {
+  const key = id + (night ? 'n' : ''); if (intro.bg[key]) return intro.bg[key];
+  const W = IW * C, H = IH * C, out = [];
+  for (let v = 0; v < 3; v++) {
+    const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const g = c.getContext('2d'); g.scale(DPR, DPR); g.lineCap = 'round';
+    g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+    const sky = g.createLinearGradient(0, 0, 0, H * 0.75); sky.addColorStop(0, 'rgba(104,150,204,0.46)'); sky.addColorStop(0.6, 'rgba(150,184,214,0.18)'); sky.addColorStop(1, 'rgba(238,196,140,0.12)');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H * 0.75);
+    const water = id === 'canal' ? [[5 * C, 7.42 * C, 11 * C]] : [];
+    LX_LANDMARKS.paintLandmark(g, rng(900 + v * 13), { id }, W, H, C, { sLine, hatchIn, pathPts, lineW, PAPER, floorY: 7 * C, ceilY: 0, water });
+    if (id === 'canal') {          // the two quays, stone, either side of the water
+      const k = rng(40 + v);
+      for (const [x0, x1] of [[0, 5], [11, 16]]) { const P = [[x0 * C, 7 * C], [x1 * C, 7 * C], [x1 * C, H + 2], [x0 * C, H + 2]]; g.fillStyle = 'rgba(196,160,112,0.5)'; g.fillRect(x0 * C, 7 * C, (x1 - x0) * C, H - 7 * C); hatchIn(g, k, P, C * 0.1, 0.4, lineW('pencil'), 0.9); sLine(g, k, x0 * C, 7 * C, x1 * C, 7 * C, 0.9, lineW('ink') * 1.3, '42,33,28'); }
+    }
+    if (night) { g.fillStyle = 'rgba(30,36,70,0.5)'; g.fillRect(0, 0, W, H); }
+    out.push(c);
+  }
+  return (intro.bg[key] = out);
+}
+function introSize() {
+  const fs = Math.min(innerWidth * 0.94, (innerHeight - 70) * IW / IH, 1400);
+  C = Math.floor(fs / IW); const W = IW * C, H = IH * C;
+  intro.cv.width = W * DPR; intro.cv.height = H * DPR; intro.cv.style.width = W + 'px'; intro.cv.style.height = H + 'px';
+  intro.bg = {};
+}
+function openIntro() {
+  intro.open = true; intro.shot = 0; intro.t0 = performance.now(); $('intro').classList.remove('hide');
+  DPR = Math.min(2, window.devicePixelRatio || 1); introSize();
+}
+function closeIntro() {
+  if (!intro.open) return; intro.open = false; $('intro').classList.add('hide');
+  try { localStorage.setItem('lx.introSeen', '1'); } catch (e) {}
+  resize(); buildStrip(); hud(); intro.bg = {};
+}
+function introGo(d) {
+  const n = intro.shot + d; if (n < 0) return; if (n >= SHOTS.length) return closeIntro();
+  intro.shot = n; intro.t0 = performance.now();
+}
+function capText(g, lines, t, W, H, top) {          // the caption types itself, line after line, in his handwriting's neighbour
+  if (!lines.length) return;
+  const per = 1700, size = Math.max(15, C * 0.34);
+  g.save(); g.font = `500 ${size}px "Cormorant Garamond", Georgia, serif`;
+  const shown = []; let tl = t;
+  for (const ln of lines) { const n = Math.max(0, Math.min(ln.length, Math.floor(tl / per * 38))); if (n > 0) shown.push(ln.slice(0, n)); tl -= Math.max(per, ln.length / 38 * per) + 500; if (tl < 0) break; }
+  const wrap = []; for (const ln of shown) { let cur = ''; for (const w of ln.split(' ')) { const tr = cur ? cur + ' ' + w : w; if (g.measureText(tr).width > W - C * 1.6) { wrap.push(cur); cur = w; } else cur = tr; } wrap.push(cur); }
+  const lh = size * 1.32, bh = wrap.length * lh + size * 0.9, y0 = top ? C * 0.75 : H - bh - C * 0.25;
+  g.fillStyle = 'rgba(244,236,218,0.9)'; g.beginPath(); g.roundRect(C * 0.5, y0, W - C, bh, 6); g.fill();
+  g.strokeStyle = 'rgba(90,70,50,0.35)'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#2a211c'; wrap.forEach((w, i) => g.fillText(w, C * 0.8, y0 + size * 0.95 + i * lh));
+  g.restore();
+}
+function introFrame(now) {
+  const g = intro.cv.getContext('2d'), sh = SHOTS[intro.shot], t = now - intro.t0, W = IW * C, H = IH * C;
+  boilStep = Math.floor(now / BOIL_MS); const v = boilStep % 3;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.lineCap = 'round';
+  const fadeIn = Math.min(1, t / 600);
+  if (intro.shot === 0) {                           // the cover of the notebook
+    g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H);
+    const lg = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); lg.addColorStop(0, 'rgba(120,80,50,0.5)'); lg.addColorStop(1, 'rgba(20,10,5,0.6)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    const k = K(3); g.globalAlpha = fadeIn;
+    sPoly(g, k, [[C * 0.6, C * 0.6], [W - C * 0.6, C * 0.6], [W - C * 0.6, H - C * 0.6], [C * 0.6, H - C * 0.6]], true, 0.6, lineW('pencil') * 1.5, 1, '230,200,150');
+    g.fillStyle = '#c8392c'; g.fillRect(W * 0.78, 0, C * 0.28, H);               // his red ribbon, the bookmark
+    g.textAlign = 'center'; g.fillStyle = '#f1e2c4'; g.font = `700 ${C * 1.15}px Caveat, cursive`; g.fillText(GAME_TITLE, W / 2, H * 0.46);
+    g.font = `italic 500 ${C * 0.42}px "Cormorant Garamond", Georgia, serif`; g.fillStyle = 'rgba(241,226,196,0.85)'; g.fillText('Paris, 1839', W / 2, H * 0.58);
+    g.font = `500 ${C * 0.26}px Inter, sans-serif`; g.fillStyle = `rgba(241,226,196,${0.35 + 0.25 * Math.sin(now / 400)})`; g.fillText('click or press Space', W / 2, H * 0.82);
+    g.textAlign = 'left'; g.globalAlpha = 1;
+  } else if (intro.shot === 1) {                    // the Boulevard du Temple at noon: the lesson of the plate
+    g.drawImage(introBg('boulevard')[v], 0, 0, W, H);
+    drawStandCamera(g, now, false, [3.2 * C, 7 * C]);
+    drawPerson(g, 2.2, 5, 2, 1, 0, 1, 'kept', false, 0);                         // father, behind his camera
+    drawKept(g, 11, 6, 1, 1, now, true, 0);                                       // the bootblack, still at his box
+    const fid = Math.sin(now / 160) * 0.12;                                       // the boy cannot keep still
+    drawPlayer(g, 5.6 + fid, 6 - Math.abs(Math.sin(now / 230)) * 0.12, Math.sin(now / 900) > 0 ? 1 : -1, now / 90, false);
+    for (let i = 0; i < 3; i++) {                                                 // the crowd: it walks through the picture and is never kept
+      const x = ((t / 1000 * (0.9 + i * 0.25) + i * 5) % 20) - 2, a = t > 6500 ? Math.max(0.12, 1 - (t - 6500) / 2500) : 1;
+      drawPerson(g, x, 5, 2, 1, x * 2.2, a, 'walker', t > 6500, i);
+    }
+  } else if (intro.shot === 2) {                    // night: the studio, the camera still rolling, nobody
+    g.drawImage(introBg('saint-jacques', true)[v], 0, 0, W, H);
+    drawStandCamera(g, now, false, [6.5 * C, 7 * C]);
+    blot(g, 6.95 * C, 5.6 * C, C * 1.6, '#f2b84a', 0.45 + 0.1 * Math.sin(now / 300));   // its lens still open
+    drawPlayer(g, Math.min(4, -1 + t / 900), 6, 1, t / 90, false);
+  } else if (intro.shot === 3) {                    // the rule, chalked on the wall
+    g.fillStyle = '#3b3430'; g.fillRect(0, 0, W, H);
+    const k = K(9); g.globalAlpha = fadeIn;
+    sPoly(g, k, [[C * 1.2, C * 0.9], [W - C * 1.2, C * 0.9], [W - C * 1.2, H * 0.62], [C * 1.2, H * 0.62]], true, 0.45, lineW('pencil') * 1.4, 1, '230,225,210');
+    g.font = `700 ${C * 0.5}px Caveat, cursive`; g.fillStyle = 'rgba(236,232,220,0.92)';
+    const ln = ['My plates do not keep a picture.', 'They keep the moment.', 'Keep moving, and you may walk in.', 'Stand still too long, and you are kept.'];
+    ln.forEach((s2, i) => { const n = Math.floor(Math.max(0, t - 600 - i * 1500) / 40); g.fillText(s2.slice(0, n), C * 1.8, C * 1.9 + i * C * 0.85); });
+    drawStandCamera(g, now, false, [13.2 * C, 8.6 * C]);
+    g.globalAlpha = 1;
+  } else if (intro.shot === 4) {                    // the boy steps into a photograph of the canal
+    const P = [[5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7]], o = { path: P, type: 'light' }, phase = t < 4200 ? 0 : t < 12000 ? 1 : 2;
+    const tmp = intro.tmp || (intro.tmp = document.createElement('canvas')); if (tmp.width !== W * DPR) { tmp.width = W * DPR; tmp.height = H * DPR; }
+    const pg = tmp.getContext('2d'); pg.setTransform(DPR, 0, 0, DPR, 0, 0); pg.lineCap = 'round';
+    const live = phase !== 1, bs = boilStep; if (!live) boilStep = 0;
+    pg.drawImage(introBg('canal')[live ? v : 0], 0, 0, W, H);
+    if (phase === 1) for (const [t0, E] of [[0, 6]]) drawLightTrail(pg, o, t0, E, 0);
+    else { const f = (t / TICK) % 10, i = f < 5 ? f : 10 - f, ii = Math.floor(i), fr = i - ii; drawLantern(pg, 5 + Math.min(5, ii + fr), 7, 1, now, 0, null); }
+    if (phase !== 1) for (let i = 0; i < 2; i++) { const x = ((t / 1000 * (0.8 + i * 0.3) + i * 7) % 20) - 2; drawPerson(pg, x, 5, 2, i ? -1 : 1, x * 2.2, 1, 'walker', false, i + 1); }
+    else drawPerson(pg, 12.5, 5, 2, 1, 0, 0.28, 'walker', true, 2);           // in the plate, only a ghost is left of a passer-by
+    boilStep = bs;
+    if (phase === 1) {
+      g.save(); g.filter = 'grayscale(1) brightness(0.86) contrast(1.5)'; g.drawImage(tmp, 0, 0, W, H); g.restore();
+      g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(222,228,236)'; g.fillRect(0, 0, W, H); g.restore();
+      const bw = C * 0.13; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect(bw, bw, W - 2 * bw, H - 2 * bw, C * 0.5); g.fillStyle = '#b8954a'; g.fill('evenodd'); g.restore();
+    } else g.drawImage(tmp, 0, 0, W, H);
+    if (phase === 1 && t < 4500) { g.fillStyle = `rgba(255,250,235,${(4500 - t) / 300 * 0.85})`; g.fillRect(0, 0, W, H); }   // the flash of stepping in
+    // the boy: waits on the quay, steps in, walks the bridge of light, steps out on the far side
+    const bx = phase === 0 ? 3.5 : phase === 1 ? Math.min(11.5, 4 + Math.max(0, t - 5200) / 700) : 11.5 + Math.min(1.5, (t - 12000) / 900);
+    drawPlayer(g, bx, 6, 1, phase === 0 ? 0 : now / 90, phase === 1);
+  } else {                                          // the notebook opens on page 1
+    g.drawImage(introBg('notre-dame')[v], 0, 0, W, H);
+    drawPlayer(g, Math.min(3, -1 + t / 800), 6, 1, t < 3200 ? t / 90 : 0, false);
+    if (t > 5200) { g.fillStyle = `rgba(20,14,10,${Math.min(1, (t - 5200) / 1500)})`; g.fillRect(0, 0, W, H); }
+  }
+  capText(g, sh.cap, t - 400, W, H, sh.top);
+  const k = K(1); g.font = `500 ${Math.max(12, C * 0.22)}px Inter, sans-serif`; g.fillStyle = intro.shot === 0 || intro.shot === 3 ? 'rgba(241,226,196,0.6)' : 'rgba(60,45,35,0.6)'; g.fillText(`${intro.shot + 1} / ${SHOTS.length}`, W - C * 0.9, C * 0.45);
+  if (t > sh.dur) introGo(1);
+}
+$('introCv').addEventListener('click', () => introGo(1));
+$('introSkip').addEventListener('click', e => { e.currentTarget.blur(); closeIntro(); });
+$('introBtn').addEventListener('click', e => { e.currentTarget.blur(); openIntro(); });
+addEventListener('keydown', e => {
+  if (!intro.open) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === 'Escape') closeIntro(); else if (e.key === 'ArrowLeft') introGo(-1); else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') introGo(1);
+}, true);
+addEventListener('resize', () => { if (intro.open) introSize(); });
+$('gameTitle').textContent = GAME_TITLE; document.title = GAME_TITLE;
+window.__intro = { open: openIntro, go: introGo, at(ms) { intro.t0 = performance.now() - ms; } };   // for screenshots
 loadLevel(save.level || 0);
+// first visit: the prologue (automated test browsers skip it)
+try { if (!localStorage.getItem('lx.introSeen') && !navigator.webdriver) openIntro(); } catch (e) {}
 document.fonts && document.fonts.ready.then(() => { if (L) bgCache = buildBackground(); });
 requestAnimationFrame(loop);
 window.__lx = { get S() { return S; }, get L() { return L; }, get sel() { return sel; }, get recorded() { return [...recorded]; }, get par() { return par; }, get film() { return filmUsed; } };   // for automated play-testing
