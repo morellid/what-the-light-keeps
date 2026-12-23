@@ -71,8 +71,8 @@
       note: '"The plate keeps every light that touches it. What it keeps, is."',
       noteFrom: 'Chalked above his bench',
       text: 'The strip under the street holds the last frames the camera saw. Choose one, step inside it, and the rain stands still.',
-      hint: '<kbd>Space</kbd> freezes this moment and puts you inside it · <kbd>Space</kbd> again steps back out · click an earlier frame on the strip (or <kbd>Q</kbd> <kbd>E</kbd>) to pick another moment',
-      tips: ["In the moving world the rain is just rain. On a plate it is solid.", "Walk up close to the rain and press Space: every drop in the air at that moment becomes a block.", "Pick a moment when the drops make a staircase up toward the notebook (Q / E try earlier frames), then climb it inside the photograph."],
+      hint: 'click a print to step into that moment · <kbd>Space</kbd> steps in now, and back out',
+      tips: ["In the moving world the rain is just rain. On a plate it is solid.", "Walk up close to the rain and press Space: every drop in the air at that moment becomes a block.", "Pick a moment when the drops make a staircase up toward the notebook (click the other prints), then climb it inside the photograph."],
       map: [
         '...........',
         '...........',
@@ -98,8 +98,8 @@
       story: "The Canal Saint-Martin, under the iron footbridge. He drew this page the night he brought you here: \"Took the boy to the ferries tonight. He wanted to stay until the lamps went out.\" At the bottom, in fresh ink, an arrow and a word: Follow.",
       note: '"A lantern that moves is not in one place. On the plate, it is in all of them."',
       text: 'Now you can stack several frames on one plate. Light is solid everywhere it was.',
-      hint: 'Shift-click on the strip (or <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) to use several frames · fewer frames of film beat par',
-      tips: ["One frame shows each ferry in one place, so the gap stays open.", "A lantern is solid everywhere it was in any chosen frame: more frames, longer trail.", "Select a run of frames (shift-click, or Shift + ←) until the two trails join into one bridge, then walk across inside the photograph."],
+      hint: '<b>+</b> beside a print keeps the shutter open longer · fewer moments of film beat par',
+      tips: ["One frame shows each ferry in one place, so the gap stays open.", "A lantern is solid everywhere it was in any chosen frame: more frames, longer trail.", "Press + beside the print, again and again, until the two trails join into one bridge, then walk across inside the photograph."],
       map: [
         '............',
         '............',
@@ -128,7 +128,7 @@
       note: '"Only what stands still is kept."',
       text: 'People are dark: they stay solid only where they stood for more than half of the frames.',
       hint: 'More frames erase whoever keeps moving · par is lower than you think',
-      tips: ["You will never get past him in the moving world. The camera has to remove him.", "People stay solid only where they stood in more than half of the frames: select several frames and he fades out.", "For par: one frame is enough, if it is a moment when he was already behind you. Follow him right, then look back along the strip."],
+      tips: ["You will never get past him in the moving world. The camera has to remove him.", "People stay solid only where they stood in more than half of the frames: select several frames and he fades out.", "For par: one frame is enough, if it is a moment when he was already behind you. Follow him right, then look back along the prints."],
       map: [
         '##############',
         '##############',
@@ -298,7 +298,7 @@
       story: "The arcades of the Palais-Royal, with the prism back on the lens. Here a builders' hoist walls off the bridge whenever you use too many frames. The notebook: \"If a plate can hold two moments, could it hold her, and me beside her?\"",
       note: '"Nothing says a plate may hold only one moment."',
       text: 'Now you can stack two separate runs of frames on the same plate.',
-      hint: '<kbd>⌘</kbd>-click (or <kbd>Tab</kbd>) on the strip to start a second run of frames',
+      hint: '<kbd>⌘</kbd>-click (or <kbd>Tab</kbd>) a second print to expose the plate twice',
       tips: ["Too many frames and the rising hoist walls off your way.", "A plate can hold two separate moments: ⌘-click (or Tab) adds a second run.", "Ride the ferry partway, then pick two single frames: one with the ferry at the far end of the gap, and one where the lift is low, a step to stand on rather than a wall."],
       map: CEIL,
       objects: [
@@ -407,7 +407,7 @@
       note: '"Half there is not there."',
       text: '',
       hint: 'Every frame on the plate counts, from both runs',
-      tips: ["The watchman never walks, so a long exposure only makes him more solid.", "Once in a while he steps back into his box. A frame from that moment has no watchman in it.", "Ride the ferry to the far end, where it waits beside him, and press Space. Then ⌘-click (or Tab) the frame on the strip where his box is empty. He is in one of your two frames, and half there is not there: he is gone. Walk to the page."],
+      tips: ["The watchman never walks, so a long exposure only makes him more solid.", "Once in a while he steps back into his box. A frame from that moment has no watchman in it.", "Ride the ferry to the far end, where it waits beside him, and press Space. Then ⌘-click (or Tab) the print where his box is empty. He is in one of your two frames, and half there is not there: he is gone. Walk to the page."],
       map: [
         '............',
         '............',

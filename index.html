@@ -36,21 +36,43 @@
   #card .as { color:#7a6650; font-size:13px; letter-spacing:.02em; }
   #card .go { margin-top:14px; color:#7a6650; font-size:13px; }
   #bar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; }
-  #mode { font:600 13px Inter, sans-serif; display:inline-block; padding:6px 12px; border-radius:20px; background:#1b1e33; border:1px solid #33365a; min-width:170px; text-align:center; }
-  #mode.photo { background:#3b3220; border-color:#7a6332; color:var(--gold); }
-  #mode.expo { background:#4a1d1d; border-color:#a5483e; color:#ffd2c8; }
-  #stripWrap { margin-top:12px; background:#2c2219; border:1px solid #4a3a2c; border-radius:10px; padding:10px 12px 12px; }
-  #stripTop { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--mute); font-size:13px; margin-bottom:8px; }
-  #stripTop b { color:var(--ink); font-weight:600; }
-  #strip { display:flex; gap:4px; overflow-x:auto; padding:8px 2px 4px; user-select:none; touch-action:none; }
-  .fr { position:relative; flex:0 0 auto; border-radius:3px; border:2px solid #4a3a2c; background:#efe6d1; cursor:pointer; }
-  .fr canvas { display:block; border-radius:3px; }
-  .fr .n { position:absolute; left:4px; bottom:1px; font:600 10px Inter, sans-serif; color:#6a5440; }
-  .fr.blank canvas { opacity:.12; }
-  .fr.a { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 14px rgba(255,200,97,.35); }
-  .fr.b { border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(127,224,220,.35); }
-  .fr.now::after { content:""; position:absolute; left:50%; top:-9px; width:0; height:0; margin-left:-6px; border:6px solid transparent; border-top-color:#fff; }
-  #score { font:600 13px Inter, sans-serif; color:var(--gold); }
+  #mode { font:700 19px Caveat, cursive; color:#6a5440; }
+  #mode.photo { color:#8a5a1a; }
+  #mode.expo { color:#a8352a; }
+  /* the film: the camera's last moments, as little silver prints pegged on a line along the foot of the page */
+  #stripWrap { position:relative; background:var(--paper); padding:4px 16px 8px; border-top:1px solid rgba(110,85,60,.25); box-shadow:inset 0 10px 14px -12px rgba(70,50,30,.35); }
+  #stripTop { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; color:#6a5440; font:500 19px Caveat, cursive; }
+  #stripTop b { color:#3a2a1e; font-weight:700; }
+  #filmRow { display:flex; align-items:flex-start; gap:18px; }
+  #strip { position:relative; flex:0 1 auto; display:flex; gap:12px; overflow:visible; padding:16px 6px 6px; user-select:none; touch-action:none; }
+  #strip::before { content:""; position:absolute; left:-10px; right:-60px; top:9px; height:2px; background:linear-gradient(#6b5440,#8a6e52); border-radius:2px; opacity:.75; }
+  .fr { position:relative; flex:0 0 auto; padding:4px 4px 12px; background:#f6efdf; border-radius:1px; box-shadow:0 2px 5px rgba(40,25,10,.35); cursor:pointer; transform:rotate(var(--r,0deg)); transform-origin:50% -8px; transition:transform .18s, box-shadow .18s; }
+  .fr::before { content:""; position:absolute; left:50%; top:-11px; width:7px; height:16px; margin-left:-3.5px; background:linear-gradient(90deg,#b88a58,#8e6438); border-radius:2px; box-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .fr canvas { display:block; border-radius:1px; }
+  .fr .n { position:absolute; left:0; right:0; bottom:-1px; text-align:center; font:600 13px Caveat, cursive; color:#6a5440; }
+  .fr:hover { transform:translateY(-3px) rotate(0deg); box-shadow:0 6px 12px rgba(40,25,10,.4); }
+  .fr.blank canvas { opacity:.15; }
+  .fr.a { transform:translateY(-6px) rotate(0deg); background:#fff6dc; box-shadow:0 0 0 2px #d9a441, 0 0 18px rgba(255,190,80,.6), 0 8px 14px rgba(40,25,10,.4); }
+  .fr.b { transform:translateY(-6px) rotate(0deg); box-shadow:0 0 0 2px #4fb3ad, 0 0 18px rgba(79,179,173,.55), 0 8px 14px rgba(40,25,10,.4); }
+  .fr.now .n { color:#a8352a; font-weight:700; }
+  .fr.new { animation:print-out .55s ease-out; }
+  .fr.call { box-shadow:0 0 0 2px #f2c460, 0 0 26px 6px rgba(255,200,90,.85); transform:translateY(-8px) rotate(0deg) scale(1.08); }
+  @keyframes print-out { from { transform:translate(70px,6px) rotate(8deg) scale(.55); opacity:0; } to { transform:rotate(var(--r,0deg)); opacity:1; } }
+  #cam { flex:0 0 auto; width:64px; height:60px; margin-top:6px; position:relative; }
+  #cam .lens { position:absolute; left:-2px; top:21px; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle,#fff3c4 0,#f2b84a 45%,rgba(242,184,74,0) 72%); animation:rec 1.1s ease-in-out infinite; }
+  #cam.off .lens { animation:none; opacity:0; }
+  @keyframes rec { 50% { transform:scale(1.5); opacity:.55; } }
+  #handles button { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; border:1.5px solid #8a6a3a; background:#fff6dc; color:#5a3e1e; font:700 15px/18px Inter, sans-serif; padding:0; cursor:pointer; box-shadow:0 2px 4px rgba(40,25,10,.35); z-index:2; }
+  #handles button.plus { background:#d9a441; color:#2a1c0e; border-color:#7a5a22; }
+  #handles button:hover { transform:scale(1.15); }
+  #hand { position:absolute; left:0; top:0; width:46px; height:56px; pointer-events:none; z-index:4; opacity:0; transition:opacity .3s, left .5s ease, top .5s ease; }
+  #hand.on { opacity:1; }
+  #hand svg { animation:tap 1.15s ease-in-out infinite; transform-origin:12px 4px; }
+  @keyframes tap { 0%,100% { transform:translate(0,10px); } 45% { transform:translate(0,0) scale(.92); } 55% { transform:translate(0,0) scale(.92); } }
+  #back { position:absolute; display:none; z-index:0; }
+  canvas#view { position:relative; z-index:1; }
+  #card, #win { z-index:5; }
+  #score { font:600 19px Caveat, cursive; color:#7a5a2a; }
   #hint { margin-top:10px; color:var(--mute); }
   #msg { margin-top:6px; min-height:22px; }
   #msg.bad { color:var(--bad); } #msg.good { color:var(--gold); }
@@ -68,12 +90,12 @@
   #tips { margin:8px 0 0; padding-left:22px; color:#e9dfc8; font:400 18px/1.4 "Cormorant Garamond", Georgia, serif; }
   #tips li { margin:2px 0; }
   #fsBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
-  #fsBtn:hover { border-color:var(--gold); }
+  #fsBtn:hover, #musicBtn:hover { border-color:var(--gold); }
+  #musicBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
   /* fullscreen: the page fills the screen; the notes and the help text step aside */
   :fullscreen body, body.fs { overflow:hidden; }
   body.fs main { max-width:none; padding:10px 18px; display:flex; flex-direction:column; align-items:center; }
-  body.fs header, body.fs #stripWrap, body.fs #msg { width:100%; max-width:var(--stageW); }
-  body.fs #stripWrap { margin-top:8px; }
+  body.fs header, body.fs #msg { width:100%; max-width:var(--stageW); }
   body.fs details, body.fs #hint, body.fs #tipsWrap, body.fs h1 { display:none; }
   body.fs header { flex-wrap:nowrap; }
   body.fs #msg { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -117,6 +139,7 @@
     <span id="lvTitle"></span>
     <nav id="dots"></nav>
     <button id="introBtn" type="button" title="Watch the intro again">Intro</button>
+    <button id="musicBtn" type="button" title="Music: carillon, Chopin or off (M)">♪ Carillon</button>
     <button id="fsBtn" type="button" title="Full screen (F)">⛶ Full screen <kbd>F</kbd></button>
   </header>
   <div id="stageWrap">
@@ -125,10 +148,13 @@
     <div id="card"><div class="box"><div class="n" id="cardN"></div><h2 id="cardT"></h2><p id="cardS" class="story"></p><div class="note" id="cardM"></div><p id="cardX"></p><div class="as" id="cardA"></div><div class="go">press any key</div></div></div>
     <div id="win" class="hide"><div class="box"><div class="n" id="winN"></div><h2 id="winT"></h2><p id="winX"></p><div class="clue" id="winC"></div><div class="score" id="winS"></div>
       <div class="btns"><button id="winAgain" type="button">Play again <kbd>R</kbd></button><button id="winGo" class="go" type="button">Turn the page &rarr; <kbd>Enter</kbd></button></div></div></div>
-  </div>
-  <div id="stripWrap">
-    <div id="stripTop"><span><span id="mode">▶ moving world</span></span><span id="stripHelp"></span><span id="score"></span></div>
-    <div id="strip"></div>
+    <div id="stripWrap">
+      <div id="stripTop"><span id="mode">▶ moving world</span><span id="stripHelp"></span><span id="score"></span></div>
+      <div id="filmRow"><div id="strip"></div><div id="cam" title="His camera: it keeps the last moments it saw"><svg viewBox="0 0 64 60" width="64" height="60"><g fill="none" stroke="#3a2a1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16 L52 15 L53 41 L13 42 Z" fill="#9a6a3a"/><path d="M14 20 L50 19 M15 37 L51 36" stroke-width=".8" opacity=".6"/><path d="M12 22 L4 23 L4 35 L12 36" fill="#6b4a2a"/><circle cx="6" cy="29" r="4" fill="#d6a548"/><path d="M30 42 L22 58 M33 42 L33 59 M36 42 L44 58"/></g></svg><div class="lens"></div></div></div>
+      <div id="handles"></div>
+    </div>
+    <canvas id="back"></canvas>
+    <div id="hand"><svg viewBox="0 0 46 56" width="46" height="56"><path d="M12 4 C15 4 16 6 16 9 L16 24 C17 22 21 22 22 25 C23 23 27 23 28 26 C29 24 33 25 33 28 L33 40 C33 48 28 53 21 53 C14 53 10 49 7 43 L3 34 C2 31 5 29 8 31 L9 33 L9 9 C9 6 10 4 12 4 Z" fill="#f6ead6" stroke="#2a211c" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 24 L16 31 M22 25 L22 31 M28 26 L28 31" stroke="#2a211c" stroke-width="1.2" stroke-linecap="round"/></svg></div>
   </div>
   <div id="msg"></div>
   <div id="hint"></div>
@@ -140,7 +166,7 @@
   </div>
   <details>
     <summary>How the camera works</summary>
-    <p>The camera never stops rolling: the strip shows the last frames of the street it remembers, oldest on the left, now on the right. Pick one frame, a run of frames, or (later) two runs, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space freezes the moment you are in (a photograph of the current frame) and steps you inside; Space again steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
+    <p>The camera never stops rolling: the prints pegged under the page are the last moments it remembers, oldest on the left, now on the right. Click a print, press + beside it to keep the shutter open longer, or (later) ⌘-click a second print, and you are inside the photograph they make: time stops, and the picture is the world. Change the frames and the photograph changes around you. Film is only charged once you move inside it or step out (Esc to look away for free). Lanterns are light: they are solid everywhere they were in any chosen frame. People and rain are dark: they are solid only where they were in more than half of the chosen frames. Space freezes the moment you are in (a photograph of the current frame) and steps you inside; Space again steps you back out, into the moving world, at the moment you left it. Fewer frames of film beat par.</p>
     <p>All keys: <kbd>←</kbd><kbd>→</kbd> walk · click a frame · shift-click or <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> more or fewer frames · <kbd>Q</kbd><kbd>E</kbd> slide the frames · <kbd>⌘</kbd>-click or <kbd>Tab</kbd> second run · <kbd>Esc</kbd> clear · <kbd>Space</kbd> freeze and step in / step out · <kbd>H</kbd> tip · <kbd>F</kbd> full screen · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>N</kbd><kbd>P</kbd> levels.</p>
   </details>
 </main>
@@ -149,6 +175,7 @@
 <script src="levels.js"></script>
 <script src="landmarks.js"></script>
 <script src="paris.js"></script>
+<script src="audio.js"></script>
 <script>
 {
 'use strict';
@@ -193,7 +220,7 @@ function loadLevel(i) {
   L = LX.compile(LX_LEVELS[levelIdx]);
   S = LX.initialState(L);
   history = []; phi = 1; acc = 0; prevF = S.f; deadTimer = 0; wonShown = false; filmUsed = 0;
-  anchorF = []; focusF = []; recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
+  tut = {}; demo = L.id === 'snapshot' && !save.done[L.id] && (!navigator.webdriver || /[?&]demo/.test(location.search)) ? { t0: 0 } : null; anchorF = []; focusF = []; recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name; $('pgTitle').textContent = L.name + (LX_LEVELS[levelIdx].landmark ? '  \u00b7  ' + (LX_LEVELS[levelIdx].landmark.caption || LX_LANDMARKS.place(LX_LEVELS[levelIdx].landmark.id)) : ''); $('pgNo').textContent = 'p. ' + (levelIdx + 1);
@@ -206,6 +233,7 @@ function loadLevel(i) {
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
   dots(); buildStrip(); hud();
+  if (window.LXAudio) LXAudio.page(levelIdx, L, LX_LEVELS.length);
   setTimeout(() => { const sol = LX.solve(L); par = sol ? sol.film : null; hud(); }, 30);
   if (newPage) playChapter(prevSnap);
 }
@@ -227,6 +255,10 @@ function resize() {
   if (fs) {     // fit the page to the screen both ways: what is not the page (header, film strip, message) keeps its height
     const other = document.querySelector('main').offsetHeight - view.offsetHeight;
     C = Math.max(26, Math.min(160, Math.floor(avail / L.W), Math.floor((innerHeight - other - 8) / L.H)));
+  }
+  if (!fs) {    // the page and the prints under it should fit in the window without scrolling
+    const viewTop = view.getBoundingClientRect().top + scrollY, strip = L.allow.camera ? 150 : 0;
+    C = Math.max(26, Math.min(C, Math.floor((innerHeight - viewTop - strip - 30) / L.H)));
   }
   document.body.style.setProperty('--stageW', L.W * C + 'px');
   if (fs) {     // the film strip's height follows the page width: measure once more and shrink to fit if needed
@@ -318,6 +350,7 @@ function placeBoy() {
 }
 function stepWalk(dir) {
   const n = LX.walk(L, S, dir);
+  if (n && S.mode === 'photo') tut.moved = true;
   if (n) { commit(); checkpoint(); setState(n); return true; }
   facing = dir; return false;
 }
@@ -332,7 +365,7 @@ function update(dt) {
   if (pvT < 1) { pvT += dt / pvDur; if (pvT >= 1) { spare = (pvT - 1) * pvDur; pvT = 1; } }
   // keep walking while the key is held: the next step starts exactly where this one ended, no pause
   const hd = held['1'] ? 1 : held['-1'] ? -1 : 0;
-  if (hd && pvT >= 1 && !S.dead && !S.won && !cardOpen) { if (!stepWalk(hd)) held[hd] = false; else if (spare) pvT = Math.min(0.5, spare / pvDur); }
+  if (hd && pvT >= 1 && !S.dead && !S.won && !cardOpen && !demoOn()) { if (!stepWalk(hd)) held[hd] = false; else if (spare) pvT = Math.min(0.5, spare / pvDur); }
   placeBoy();
   if (pvT < 1 && !pvLin) walkAnim += dt / 37;
   // an unusable choice of frames must never leave the world frozen: drop it after a moment
@@ -377,11 +410,12 @@ function applySel() {
   if (r.state.dead) { hud(); return setMsg('Not that photograph: inside it you would fall.', 'bad'); }   // trying frames must never kill you
   selBadAt = 0;
   const h = snapshot(); checkpoint(h); pending = { h };
-  setState(r.state); if (!wasPhoto) flash = 0.6;
+  setState(r.state); if (!wasPhoto) { flash = 0.25; startEnter(selPrint()); }
   if (S.won) commit();
   if (!S.won) setMsg(`Inside the photograph (${frameWord(sel)}, ${LX.film(sel)} frame${LX.film(sel) > 1 ? 's' : ''} of film). Time has stopped. Space steps back out.`);
   hud();
 }
+function selPrint() { const kids = $('strip').children; if (!sel || !kids.length) return null; const [t, E] = sel[0], f = mod(t + E - 1, L.P); return kids[L.allow.memory - 1 - age(f)] || kids[kids.length - 1]; }
 function frameWord(plate) { return plate.map(([t, E]) => E === 1 ? `frame ${t}` : `frames ${t} to ${mod(t + E - 1, L.P)}`).join(' + '); }
 
 // Space toggles: in the moving world it freezes this moment (a photograph of the current frame)
@@ -415,30 +449,37 @@ function setRun(i, t, E) {
 
 // ---------------- strip ----------------
 function buildStrip() {
-  const el = $('strip');
-  const w = Math.max(54, Math.min(120, Math.floor((el.clientWidth || 900) / L.allow.memory) - 6));
-  const s = w / L.W, h = Math.round(L.H * s);
-  thumbs = []; stripNow = -1;
+  const el = $('strip'), room = (el.clientWidth || 860) - 8;
+  const w = Math.max(48, Math.min(112, Math.floor(room / L.allow.memory) - 20));
+  const h = Math.round(L.H * w / L.W);
+  thumbs = []; thumbDone = []; stripNow = -1;
   el.innerHTML = '';
   for (let f = 0; f < L.P; f++) {
     const d = document.createElement('div'); d.className = 'fr'; d.dataset.f = f;
+    d.style.setProperty('--r', ((f * 37 % 7) - 3) * 0.6 + 'deg');          // pegged by hand: each hangs a little crooked
     const c = document.createElement('canvas'); c.width = Math.round(w * 2); c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
-    const g = c.getContext('2d'); g.scale(2 * s, 2 * s);
-    g.fillStyle = '#efe6d1'; g.fillRect(0, 0, L.W, L.H);
-    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.stone[y * L.W + x]) { g.fillStyle = '#8a7a68'; g.fillRect(x, y, 1.02, 1.02); }
-    for (const o of L.objects) {
-      if (o.type === 'decor') continue;
-      const [px, py, back] = LX.pos(o, f);
-      for (const [dx, dy] of o.shape) {
-        g.fillStyle = o.type === 'light' ? '#e8a332' : o.kind === 'rain' ? '#6f8fc2' : o.kind === 'kept' ? 'rgba(60,55,60,0.3)' : back ? 'rgba(40,32,28,0.3)' : '#2a211c';
-        if (o.kind === 'rain') g.fillRect(px + 0.4, py + dy, 0.2, 1); else g.fillRect(px + dx + 0.12, py + dy + (o.type === 'light' ? 0.2 : 0.05), 0.76, o.type === 'light' ? 0.6 : 0.95);
-      }
-    }
-    if (L.goal) { g.fillStyle = '#d9822e'; g.fillRect(L.goal[0] + 0.25, L.goal[1] + 0.1, 0.5, 0.9); }
+    const g = c.getContext('2d'); g.fillStyle = '#b9bcc2'; g.fillRect(0, 0, c.width, c.height);
     const n = document.createElement('span'); n.className = 'n';
     d.appendChild(c); d.appendChild(n); thumbs.push(d);
   }
   layoutStrip();
+}
+// each print is the real photograph of that one moment, small: developed lazily, one per animation frame
+let thumbDone = [], thumbSrc = null;
+function developThumb() {
+  if (!L || !L.allow.camera || !thumbs.length) return;
+  const order = [];
+  for (let j = L.allow.memory - 1; j >= 0; j--) order.push(slotPhase(j));       // the ones on the line first, newest first
+  for (let f = 0; f < L.P; f++) order.push(f);
+  const f = order.find(f => !thumbDone[f]); if (f == null) return;
+  thumbDone[f] = true;
+  if (!thumbSrc || thumbSrc.width !== view.width || thumbSrc.height !== view.height) { thumbSrc = document.createElement('canvas'); thumbSrc.width = view.width; thumbSrc.height = view.height; }
+  const tg = thumbSrc.getContext('2d'), bs = boilStep; boilStep = 0;
+  tg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  try { drawScene(tg, 0, [[f, 1]]); } catch (e) { thumbDone[f] = false; boilStep = bs; return; }
+  boilStep = bs;
+  const c = thumbs[f].querySelector('canvas'), g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(thumbSrc, 0, 0, c.width, c.height);
 }
 // The strip holds the last `memory` frames, oldest on the left, now on the right.
 function slotPhase(j) { return mod(S.f - (L.allow.memory - 1 - j), L.P); }
@@ -446,14 +487,17 @@ let stripNow = -1;
 function layoutStrip() {
   if (!L.allow.camera) return;
   if (stripNow === S.f && $('strip').children.length === L.allow.memory) return;
+  const fresh = stripNow >= 0 && S.mode === 'live' && mod(S.f - stripNow, L.P) === 1;
   stripNow = S.f;
   const el = $('strip'); el.innerHTML = '';
+  for (const d of thumbs) d.classList.remove('new');
   for (let j = 0; j < L.allow.memory; j++) {
     const d = thumbs[slotPhase(j)]; d.dataset.slot = j;
     const ago = L.allow.memory - 1 - j;
-    d.querySelector('.n').textContent = ago ? `-${ago}` : 'now';
+    d.querySelector('.n').textContent = ago ? '' : 'now';
     el.appendChild(d);
   }
+  if (fresh) { const d = el.lastChild; void d.offsetWidth; d.classList.add('new'); }
 }
 // Selecting frames works like selecting text: click sets the anchor, shift-click or
 // shift-arrow moves the other end. Cmd/Alt-click (or Tab) starts a second, separate run.
@@ -473,12 +517,14 @@ function extendTo(i, f) {
 $('strip').addEventListener('pointerdown', e => {
   const fr = e.target.closest('.fr'); if (!fr) return;
   e.preventDefault(); $('card').classList.add('hide'); cardOpen = false;
+  if (demoOn()) { demoSkip(); return; }
   const f = slotPhase(+fr.dataset.slot);
   if (e.metaKey || e.altKey) {
     if (!L.allow.double) return setMsg('This camera holds one run of frames.');
     if (!sel || !sel.length) return pick(0, f);
     return pick(1, f);
   }
+  tut.picks = (tut.picks || 0) + 1;
   if (e.shiftKey) return extendTo(active, f);
   if (sel && sel.length > 1) sel = sel.slice(0, 1);
   active = 0; pick(0, f);
@@ -490,12 +536,14 @@ let lastWalk = 0;
 function key(k, down, repeat, shift) {
   if (down && cardOpen) { $('card').classList.add('hide'); cardOpen = false; if (!'nNpP'.includes(k)) return; }
   if (!down) return;
+  if (demoOn() && !'nNpPrR'.includes(k)) { if (k === 'Escape') demoSkip(); return; }
   if (winOpen && (k === 'Enter' || k === ' ' || k === 'n' || k === 'N')) return winGo();
   if (k === 'n' || k === 'N') return loadLevel(levelIdx + 1);
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
   if (k === 'h' || k === 'H') return nextTip();
   if (k === 'f' || k === 'F') return toggleFullscreen();
+  if (k === 'm' || k === 'M') return window.LXAudio && LXAudio.cycle();
   if (S.dead) return;
   if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { hideWin(); restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
@@ -525,7 +573,7 @@ function key(k, down, repeat, shift) {
   }
   if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
-const KEYS = new Set(['Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
+const KEYS = new Set(['m', 'M', 'Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') held[-1] = false; if (e.key === 'ArrowRight' || e.key === 'd') held[1] = false; });
 addEventListener('blur', () => { held[1] = held[-1] = false; });
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
@@ -1158,7 +1206,8 @@ function drawPlayer(g, x, y, dir, step, inPhoto) {
     const coat = [[nx - 4, ny + 1], [nx - 8, ny + 8], [hx - 8, hy - 4], [hx - 10, hy + 12], [hx + 1, hy + 14], [hx + 10, hy + 11], [hx + 8, hy - 4], [nx + 8, ny + 12], [nx + 5, ny + 1]];
     fl(coat, '#7a4a32'); hatch(coat, hx - 14, ny, hx - 1, hy + 15, 2.4, 0.5); ln(coat, 0.8, 1, true);
     for (const yy of [hy - 13, hy - 6, hy + 1]) fl(circ(hx + 6.5, yy, 1), '#2a1c14');
-    const hasCam = !L.self;   // on the tripod pages his camera is on its stand
+    // on the tripod pages his camera is on its stand; on page 1 he has none yet (he finds it rolling in the studio on page 2)
+    const hasCam = intro.open || (!L.self && L.allow.camera);
     if (hasCam) pn([[nx + 6, ny + 3], [hx - 7, hy + 2]], 0.8, 1.3, '70,50,35');                 // camera strap
     const fly = Math.sin(t / 180) * 2 + Math.sin(step) * 2;
     const scarf = [[nx - 6, ny - 1], [nx + 6, ny - 1.5], [nx + 6.5, ny + 3.5], [nx - 6, ny + 4]];
@@ -1412,8 +1461,159 @@ function render(time) {
     mirrorSrc.getContext('2d').drawImage(view, 0, 0, mirrorSrc.width, mirrorSrc.height);
   }
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
+  drawDemo(g, time, W, H);
   if (S.dead) { const k = K(6); g.fillStyle = 'rgba(160,40,30,0.12)'; g.fillRect(0, 0, W, H); sLine(g, k, W * 0.1, H * 0.15, W * 0.9, H * 0.85, 0.5, lineW('ink') * 2, '160,40,30'); }
 }
+
+// ---------------- longer exposure: + and − at the two ends of the chosen prints ----------------
+function placeHandles() {
+  const box = $('handles');
+  const i = active || 0, run = sel && sel[i], show = run && L.allow.maxE > 1 && !S.won && S.mode === 'photo';
+  if (!show) { if (box.childElementCount) box.innerHTML = ''; return; }
+  const [t, E] = run, end = mod(t + E - 1, L.P), kids = $('strip').children;
+  const slotOf = f => L.allow.memory - 1 - age(f);
+  const first = kids[slotOf(t)], last = kids[slotOf(end)]; if (!first || !last) return;
+  const want = [];
+  const y = first.offsetTop + first.offsetHeight * 0.48;
+  if (E < L.allow.maxE && age(t) < L.allow.memory - 1) want.push(['plus', '+', first.offsetLeft - 8, y, 'earlier']);
+  if (E > 1) want.push(['minus', '−', first.offsetLeft + 12, y + 22, 'shorter']);
+  if (E > 1) want.push(['minus', '−', last.offsetLeft + last.offsetWidth - 12, y + 22, 'shorter-end']);
+  if (E < L.allow.maxE && age(end) > 0) want.push(['plus', '+', last.offsetLeft + last.offsetWidth + 8, y, 'later']);
+  const key = want.map(w => w.join()).join('|');
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.innerHTML = '';
+  for (const [cls, txt, x, yy, act] of want) {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = cls; bt.textContent = txt; bt.dataset.act = act;
+    bt.title = cls === 'plus' ? 'Keep the shutter open one moment longer' : 'One moment less';
+    bt.style.left = x + 'px'; bt.style.top = yy + 'px'; box.appendChild(bt);
+  }
+}
+$('handles').addEventListener('pointerdown', e => {
+  const bt = e.target.closest('button'); if (!bt || !sel) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = active || 0, [t, E] = sel[i], act = bt.dataset.act;
+  $('handles').dataset.key = '';
+  if (act === 'earlier') setRun(i, t - 1, E + 1);
+  else if (act === 'later') setRun(i, t, E + 1);
+  else if (act === 'shorter') setRun(i, t + 1, E - 1);
+  else setRun(i, t, E - 1);
+  anchorF[i] = sel[i][0]; focusF[i] = mod(sel[i][0] + sel[i][1] - 1, L.P);
+  if (E + (act === 'earlier' || act === 'later' ? 1 : -1) > 1) tut.extended = true;
+});
+
+// ---------------- showing, not telling: a drawn hand points at what to try next ----------------
+// Only on the pages that introduce the camera, and only until the player has done it once.
+let tut = {};
+function tutTarget() {
+  if (!L || cardOpen || winOpen || chap.on || S.won || !L.allow.camera || demoOn()) return null;
+  const id = L.id, kids = $('strip').children, newest = kids[kids.length - 1];
+  if (id === 'snapshot' && !save.done[id]) {
+    if (!tut.entered) return S.mode === 'photo' ? null : newest;
+    if (S.mode === 'photo' && (tut.picks || 0) < 2 && performance.now() - tut.enteredAt > 3500 && !tut.moved) {
+      const cand = [...kids].filter(k => !k.classList.contains('a') && !k.classList.contains('blank'));
+      return cand.length ? cand[Math.floor(performance.now() / 1400) % cand.length] : null;
+    }
+  }
+  if (id === 'trail' && !save.done[id] && !tut.extended) {
+    if (S.mode !== 'photo') return newest;
+    return $('handles').querySelector('.plus');
+  }
+  return null;
+}
+function tutor() {
+  const hand = $('hand'), t = tutTarget();
+  if (S.mode === 'photo' && !tut.entered && !demoOn()) { tut.entered = true; tut.enteredAt = performance.now(); }
+  if (!t) { hand.classList.remove('on'); return; }
+  const wr = $('stageWrap').getBoundingClientRect(), r = t.getBoundingClientRect();
+  hand.style.left = (r.left - wr.left + r.width / 2 - 12) + 'px';
+  hand.style.top = (r.top - wr.top + r.height * 0.45) + 'px';
+  hand.classList.add('on');
+}
+
+// ---------------- stepping into a photograph: the print grows out of the line until it is the page ----------------
+let enterAnim = null;
+function startEnter(printEl) {
+  const back = $('back');
+  back.width = view.width; back.height = view.height; back.getContext('2d').drawImage(view, 0, 0);
+  back.style.left = view.offsetLeft + 'px'; back.style.top = view.offsetTop + 'px'; back.style.width = view.style.width; back.style.height = view.style.height; back.style.display = 'block';
+  const vr = view.getBoundingClientRect(), pr = printEl ? printEl.getBoundingClientRect() : { left: vr.right - 80, right: vr.right - 10, width: 70, height: 40 };
+  enterAnim = { t0: performance.now(), l: Math.max(0, pr.left - vr.left), r: Math.max(0, vr.right - pr.right), h: Math.min(vr.height * 0.5, pr.height * 1.6) };
+}
+function enterFrame(now) {
+  if (!enterAnim) return;
+  const p = Math.min(1, (now - enterAnim.t0) / 520), e = ease(p), H = view.offsetHeight;
+  const top = lerp(H - enterAnim.h, 0, e), l = lerp(enterAnim.l, 0, e), r = lerp(enterAnim.r, 0, e), rad = lerp(10, 0, e);
+  view.style.clipPath = `inset(${top}px ${r}px 0px ${l}px round ${rad}px)`;
+  if (p >= 1) { enterAnim = null; view.style.clipPath = ''; $('back').style.display = 'none'; }
+}
+
+// ---------------- page 2: the first time, the camera shows him what it can do ----------------
+// A print slides out and calls; his father's figure stands inside it; it pulls the boy in, holds him a moment
+// in the still world (the rain hanging), lets him out again, and then it is his turn.
+let demo = null;
+const DEMO = { call: 900, enter: 5600, out: 10600, end: 12600 };
+const demoOn = () => demo && demo.t0 && !demo.done;
+function demoUpdate(now) {
+  if (!demo || demo.done) return;
+  if (!demo.t0) { if (!cardOpen && !chap.on && !intro.open) demo.t0 = now; return; }
+  const t = now - demo.t0;
+  if (t > DEMO.enter && !demo.entered) {
+    demo.entered = true; sel = [[S.f, 1]]; active = 0; applySel();
+    if (S.mode !== 'photo') { sel = null; demo.done = true; tut.entered = false; return; }
+  }
+  if (t > DEMO.out && !demo.left) { demo.left = true; if (S.mode === 'photo') stepOut(); setMsg(''); }
+  if (t > DEMO.end) { demo.done = true; demo.doneAt = now; tut = {}; }
+}
+function demoSkip() { if (!demoOn()) return; if (S.mode === 'photo') stepOut(); setMsg(''); demo.done = true; demo.doneAt = performance.now(); tut = {}; }
+function drawDemo(g, now, W, H) {
+  if (!demo || !demo.t0) return;
+  const t = now - demo.t0;
+  let text = null, a = 1, n = 99;
+  if (!demo.done) {
+    if (t > DEMO.call && t < DEMO.enter) { text = '"People think a photograph helps you remember. Few know you can step inside one."'; n = Math.floor((t - DEMO.call) / 38); }
+    else if (t >= DEMO.enter && t < DEMO.out) { text = '"It is our family\'s secret, and now it is yours. This is where I went."'; n = Math.floor((t - DEMO.enter - 500) / 38); }
+    else if (t >= DEMO.out) { text = '"Now you."'; n = Math.floor((t - DEMO.out) / 70); }
+  } else if (demo.doneAt && now - demo.doneAt < 2500) { text = '"Now you."'; a = 1 - (now - demo.doneAt) / 2500; }
+  if (text) {               // his hand, written across the top of the page
+    g.save(); g.globalAlpha = a; g.font = `700 ${Math.max(18, C * 0.44)}px Caveat, cursive`; g.textAlign = 'center';
+    const lines = [], words = text.split(' '), maxW = W - C * 2.4; let cur = '';      // wrap to the page
+    for (const wd of words) { const tr = cur ? cur + ' ' + wd : wd; if (g.measureText(tr).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tr; }
+    lines.push(cur);
+    const lh = C * 0.56, w = Math.max(...lines.map(l => g.measureText(l).width)), y0 = C * 0.75;
+    g.fillStyle = 'rgba(244,236,218,0.78)'; g.fillRect(W / 2 - w / 2 - C * 0.3, y0 - C * 0.5, w + C * 0.6, C * 0.72 + lh * (lines.length - 1));
+    g.fillStyle = S.mode === 'photo' ? '#2a2620' : '#7a3a20';
+    let left = n; lines.forEach((l, i) => { if (left > 0) g.fillText(l.slice(0, left), W / 2, y0 + i * lh); left -= l.length + 1; });
+    g.restore();
+  }
+  // inside the plate, his father's figure: a trace of him, standing by the notebook, fading as the boy arrives
+  if (!demo.done && S.mode === 'photo' && L.goal) {
+    const k = Math.max(0, Math.min(1, (t - DEMO.enter) / 600)) * Math.max(0, Math.min(1, (DEMO.out - 600 - t) / 1400));
+    if (k > 0) drawPerson(g, L.goal[0] + 1.1, L.goal[1], 2, -1, 0, 0.75 * k, 'kept', false, 0);
+  }
+}
+
+// ---------------- music: what the game tells the score each frame ----------------
+// opensWay: from the photograph he is in, can he reach the goal without another photograph? (walk, step out, wait)
+function opensWay(s0) {
+  const seen = new Set(), q = [s0], key = s => `${s.mode[0]}${s.x},${s.y},${s.f}`;
+  for (let i = 0; i < q.length && i < 4000; i++) {
+    const s = q[i], k = key(s); if (seen.has(k)) continue; seen.add(k);
+    if (s.won) return true;
+    const next = [];
+    for (const d of [-1, 1]) { const n = LX.walk(L, s, d); if (n) next.push(n); }
+    if (s.mode === 'live') { const n = LX.tick(L, s, 1); if (n) next.push(n); }
+    else { const r = LX.resume(L, s); if (r.state) next.push(r.state); }
+    for (const n of next) if (!n.dead && !seen.has(key(n))) q.push(n);
+  }
+  return false;
+}
+function hear() {
+  if (!window.LXAudio || !L) return;
+  const inPhoto = S.mode === 'photo';
+  LXAudio.watch({ f: S.f, mode: S.mode, won: !!S.won, plate: inPhoto ? selFrames(S.plate) : null, plateKey: inPhoto ? LX.plateKey(S.plate) : null, opens: () => opensWay(S) });
+}
+$('musicBtn').addEventListener('click', e => { e.currentTarget.blur(); if (window.LXAudio) LXAudio.cycle(); });
+addEventListener('load', () => { const b = $('musicBtn'); if (window.LXAudio) b.textContent = { carillon: '♪ Carillon', chopin: '♪ Chopin', off: '♪ Off' }[LXAudio.mode]; });
 
 // ---------------- HUD ----------------
 function hud() {
@@ -1423,21 +1623,23 @@ function hud() {
   const A = new Set(sel && sel[0] ? LX.frames([sel[0]], L.P) : []), B = new Set(sel && sel[1] ? LX.frames([sel[1]], L.P) : []);
   for (let j = 0; j < kids.length; j++) {
     const f = slotPhase(j);
-    kids[j].className = 'fr' + (recorded.has(f) ? '' : ' blank') + (A.has(f) ? ' a' : '') + (B.has(f) ? ' b' : '') + (j === kids.length - 1 ? ' now' : '');
+    kids[j].className = 'fr' + (recorded.has(f) ? '' : ' blank') + (A.has(f) ? ' a' : '') + (B.has(f) ? ' b' : '') + (j === kids.length - 1 ? ' now' : '') + (kids[j].classList.contains('new') ? ' new' : '');
   }
+  placeHandles(); $('cam').classList.toggle('off', S.mode !== 'live' || !!sel); tutor();
+  { const tt = demoOn() ? performance.now() - demo.t0 : -1, last = kids[kids.length - 1]; for (const k of kids) k.classList.toggle('call', k === last && tt > DEMO.call && tt < DEMO.enter); }
   const m = $('mode');
-  if (S.mode === 'photo') { m.className = 'photo'; m.textContent = '◫ inside the photograph · time stopped'; }
-  else if (sel) { m.className = 'photo'; m.textContent = '◎ viewfinder · these frames won\'t do'; }
-  else { m.className = ''; m.textContent = '▶ moving world · recording'; }
-  $('stripHelp').innerHTML = L.allow.double ? 'click a frame · shift-click or shift ←→ for more · ⌘-click for a second run' : L.allow.maxE > 1 ? 'click a frame · shift-click or shift ←→ for more' : 'click a frame';
-  $('score').textContent = L.allow.camera ? `film used ${filmUsed}` + (par != null ? ` · par ${wonShown || save.done[L.id] ? par : '?'}` : '') + (save.best[L.id] != null ? ` · best ${save.best[L.id]}` : '') : '';
+  if (S.mode === 'photo') { m.className = 'photo'; m.textContent = 'inside the photograph · time stands still'; }
+  else if (sel) { m.className = 'expo'; m.textContent = 'not this photograph'; }
+  else { m.className = ''; m.textContent = 'his camera keeps the last moments'; }
+  $('stripHelp').innerHTML = L.allow.double ? '⌘-click a second print to add another exposure' : '';
+  $('score').textContent = L.allow.camera ? `film ${filmUsed}` + (par != null ? ` · par ${wonShown || save.done[L.id] ? par : '?'}` : '') + (save.best[L.id] != null ? ` · best ${save.best[L.id]}` : '') : '';
 }
 
 let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
   if (intro.open) { introFrame(now); requestAnimationFrame(loop); return; }
-  update(dt); render(now);
+  demoUpdate(now); update(dt); render(now); enterFrame(now); developThumb(); hear();
   if (chap.on) chapFrame(now);
   if (now - lastHud > 60) { hud(); lastHud = now;
     // full screen: once the film strip and message have laid out, make sure the page still fits
@@ -1603,7 +1805,12 @@ function introFrame(now) {
     pg.drawImage(introBg('canal')[live ? v : 0], 0, 0, W, H);
     if (phase === 1) for (const [t0, E] of [[0, 6]]) drawLightTrail(pg, o, t0, E, 0);
     else { const f = (t / TICK) % 10, i = f < 5 ? f : 10 - f, ii = Math.floor(i), fr = i - ii; drawLantern(pg, 5 + Math.min(5, ii + fr), 7, 1, now, 0, null); }
-    if (phase !== 1) for (let i = 0; i < 2; i++) { const d = ((t / 1000 * (0.8 + i * 0.3) + i * 7) % 20) - 2, x = i ? IW - 1 - d : d; drawPerson(pg, x, 6, 2, i ? -1 : 1, d * Math.PI * 2, 1, 'walker', false, i + 1); }
+    // passers-by stroll up and down their own quay and turn back at the water: nobody walks on the canal
+    if (phase !== 1) for (let i = 0; i < 2; i++) {
+      const [x0, x1] = i ? [12.3, 16.6] : [-1.6, 2.6], span = x1 - x0, d = (t / 1000 * (0.75 + i * 0.2) + i * 2.3) % (2 * span), back = d > span;
+      const x = back ? x1 - (d - span) : x0 + d;
+      drawPerson(pg, x, 6, 2, back ? -1 : 1, d * Math.PI * 2, 1, 'walker', false, i + 1);
+    }
     else drawPerson(pg, 12.5, 6, 2, 1, 0, 0.28, 'walker', true, 2);           // in the plate, only a ghost is left of a passer-by
     boilStep = bs;
     if (phase === 1) {
