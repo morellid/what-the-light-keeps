@@ -1,7 +1,8 @@
 // Music test: three ways to score a page, switched with the ♪ button or the M key.
 //
 //  'carillon' - reactive: Davide's Resonant Synth (vendor/resonant-synth), played by the game itself.
-//     Every frame of the world is a beat, and every frame has its own note: the boy's line (a soft felt voice).
+//     Every frame of the world is a beat, and every frame has its own note: the boy's line (a soft felt voice) climbing
+//     and falling through the page's chord.
 //     Inside a photograph the world goes quiet and the notes of the chosen frames ring together, held:
 //     a long exposure, heard. When the photograph you are in opens the way to the goal (no other photo needed),
 //     his father's bell voice answers with a consonant chord and the halo brightens; otherwise it stays veiled.
@@ -15,7 +16,8 @@
   'use strict';
   const MODES = ['carillon', 'chopin', 'off'];
   const LABEL = { carillon: '♪ Carillon', chopin: '♪ Chopin', off: '♪ Off' };
-  const TRACKS = ['music/nocturne-1.mp3', 'music/nocturne-2.mp3', 'music/nocturne-3.mp3', 'music/nocturne-4.mp3'];
+  // act 1 the familiar Op. 9 no. 2; act 2 dark (Op. 27 no. 1); act 3 Op. 37 no. 1, written 1838-39; home: Op. 32 no. 2, warm
+  const TRACKS = ['music/nocturne-1.mp3', 'music/nocturne-2.mp3', 'music/nocturne-4.mp3', 'music/nocturne-3.mp3'];
 
   // Davide's patches from process-music (src/runtime/routing.ts): 'felt' sings the boy's line, 'chime' is the father.
   const FELT = { level: 3.3, hardness: 0.2, brightness: 0.42, velocity_tone: 0.5, contact: 0.45, decay: 5, damping: 0.85, inharmonic: 0.02, width: 0.5, release: 1.5, reverb_mix: 0.3, reverb_decay: 4, reverb_tone: 0.15, sympathetic: 0.4 };
@@ -82,15 +84,12 @@
   }
 
   // ---------------- the boy's line: one note per frame, a slow stepwise melody that loops with the page ----------------
+  // The frames climb and fall through the page's chord (scale degrees 1-3-5-8-10-12...), so any run of
+  // neighbouring frames, exposed together, sounds as a chord: a longer exposure is a fuller chord.
   function buildLine(L, idx) {
-    let seed = 1234 + idx * 7919; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const P = L.P, line = []; let d = 0;
-    for (let f = 0; f < P; f++) {
-      line.push(d);
-      const r = rnd(); d += r < 0.4 ? 1 : r < 0.8 ? -1 : 0;
-      if (d > 6) d = 5; if (d < -2) d = -1;
-      if (f >= P - 3) d += Math.sign(0 - d);          // drift home so the loop closes on the tonic
-    }
+    const P = L.P, up = [0, 2, 4, 7, 9, 11, 14], line = [];
+    const top = Math.max(1, Math.min(up.length - 1, Math.ceil(P / 2)));
+    for (let f = 0; f < P; f++) { const k = f % (2 * top), i = k <= top ? k : 2 * top - k; line.push(up[i] + (idx % 3 === 2 ? -7 : 0)); }
     return line;
   }
   const noteOf = (deg) => { const sc = A.act.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return A.act.root + 12 * o + sc[i]; };
