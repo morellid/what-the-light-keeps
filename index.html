@@ -90,7 +90,8 @@
   #tips { margin:8px 0 0; padding-left:22px; color:#e9dfc8; font:400 18px/1.4 "Cormorant Garamond", Georgia, serif; }
   #tips li { margin:2px 0; }
   #fsBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
-  #fsBtn:hover { border-color:var(--gold); }
+  #fsBtn:hover, #musicBtn:hover { border-color:var(--gold); }
+  #musicBtn { background:transparent; color:var(--ink); border:1px solid #3a3a52; border-radius:8px; padding:3px 10px; font:600 13px Inter, sans-serif; cursor:pointer; }
   /* fullscreen: the page fills the screen; the notes and the help text step aside */
   :fullscreen body, body.fs { overflow:hidden; }
   body.fs main { max-width:none; padding:10px 18px; display:flex; flex-direction:column; align-items:center; }
@@ -138,6 +139,7 @@
     <span id="lvTitle"></span>
     <nav id="dots"></nav>
     <button id="introBtn" type="button" title="Watch the intro again">Intro</button>
+    <button id="musicBtn" type="button" title="Music: carillon, Chopin or off (M)">♪ Carillon</button>
     <button id="fsBtn" type="button" title="Full screen (F)">⛶ Full screen <kbd>F</kbd></button>
   </header>
   <div id="stageWrap">
@@ -173,6 +175,7 @@
 <script src="levels.js"></script>
 <script src="landmarks.js"></script>
 <script src="paris.js"></script>
+<script src="audio.js"></script>
 <script>
 {
 'use strict';
@@ -230,6 +233,7 @@ function loadLevel(i) {
   $('stripWrap').style.display = L.allow.camera ? '' : 'none';
   setMsg('');
   dots(); buildStrip(); hud();
+  if (window.LXAudio) LXAudio.page(levelIdx, L, LX_LEVELS.length);
   setTimeout(() => { const sol = LX.solve(L); par = sol ? sol.film : null; hud(); }, 30);
   if (newPage) playChapter(prevSnap);
 }
@@ -539,6 +543,7 @@ function key(k, down, repeat, shift) {
   if (k === 'r' || k === 'R') return loadLevel(levelIdx);
   if (k === 'h' || k === 'H') return nextTip();
   if (k === 'f' || k === 'F') return toggleFullscreen();
+  if (k === 'm' || k === 'M') return window.LXAudio && LXAudio.cycle();
   if (S.dead) return;
   if (k === 'z' || k === 'Z') { const h = history.pop(); pending = null; if (h) { hideWin(); restore(h); wonShown = false; setMsg('Undone.'); } return; }
   if (S.won) return;
@@ -568,7 +573,7 @@ function key(k, down, repeat, shift) {
   }
   if (k === 'Backspace' && sel && sel.length > 1) { sel.pop(); active = 0; applySel(); }
 }
-const KEYS = new Set(['Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
+const KEYS = new Set(['m', 'M', 'Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight', ' ', 'q', 'Q', 'e', 'E', 'Tab', 'Escape', 'Backspace', 'z', 'Z', 'r', 'R', 'h', 'H', 'n', 'N', 'p', 'P', 'a', 'd']);
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') held[-1] = false; if (e.key === 'ArrowRight' || e.key === 'd') held[1] = false; });
 addEventListener('blur', () => { held[1] = held[-1] = false; });
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (KEYS.has(e.key)) { e.preventDefault(); key(e.key, true, e.repeat, e.shiftKey); } else if (cardOpen) key(e.key, true, false); });
@@ -1587,6 +1592,29 @@ function drawDemo(g, now, W, H) {
   }
 }
 
+// ---------------- music: what the game tells the score each frame ----------------
+// opensWay: from the photograph he is in, can he reach the goal without another photograph? (walk, step out, wait)
+function opensWay(s0) {
+  const seen = new Set(), q = [s0], key = s => `${s.mode[0]}${s.x},${s.y},${s.f}`;
+  for (let i = 0; i < q.length && i < 4000; i++) {
+    const s = q[i], k = key(s); if (seen.has(k)) continue; seen.add(k);
+    if (s.won) return true;
+    const next = [];
+    for (const d of [-1, 1]) { const n = LX.walk(L, s, d); if (n) next.push(n); }
+    if (s.mode === 'live') { const n = LX.tick(L, s, 1); if (n) next.push(n); }
+    else { const r = LX.resume(L, s); if (r.state) next.push(r.state); }
+    for (const n of next) if (!n.dead && !seen.has(key(n))) q.push(n);
+  }
+  return false;
+}
+function hear() {
+  if (!window.LXAudio || !L) return;
+  const inPhoto = S.mode === 'photo';
+  LXAudio.watch({ f: S.f, mode: S.mode, won: !!S.won, plate: inPhoto ? selFrames(S.plate) : null, plateKey: inPhoto ? LX.plateKey(S.plate) : null, opens: () => opensWay(S) });
+}
+$('musicBtn').addEventListener('click', e => { e.currentTarget.blur(); if (window.LXAudio) LXAudio.cycle(); });
+addEventListener('load', () => { const b = $('musicBtn'); if (window.LXAudio) b.textContent = { carillon: '♪ Carillon', chopin: '♪ Chopin', off: '♪ Off' }[LXAudio.mode]; });
+
 // ---------------- HUD ----------------
 function hud() {
   if (!L) return;
@@ -1611,7 +1639,7 @@ let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
   if (intro.open) { introFrame(now); requestAnimationFrame(loop); return; }
-  demoUpdate(now); update(dt); render(now); enterFrame(now); developThumb();
+  demoUpdate(now); update(dt); render(now); enterFrame(now); developThumb(); hear();
   if (chap.on) chapFrame(now);
   if (now - lastHud > 60) { hud(); lastHud = now;
     // full screen: once the film strip and message have laid out, make sure the page still fits
