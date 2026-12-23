@@ -56,6 +56,7 @@
   .fr.b { transform:translateY(-6px) rotate(0deg); box-shadow:0 0 0 2px #4fb3ad, 0 0 18px rgba(79,179,173,.55), 0 8px 14px rgba(40,25,10,.4); }
   .fr.now .n { color:#a8352a; font-weight:700; }
   .fr.new { animation:print-out .55s ease-out; }
+  .fr.call { box-shadow:0 0 0 2px #f2c460, 0 0 26px 6px rgba(255,200,90,.85); transform:translateY(-8px) rotate(0deg) scale(1.08); }
   @keyframes print-out { from { transform:translate(70px,6px) rotate(8deg) scale(.55); opacity:0; } to { transform:rotate(var(--r,0deg)); opacity:1; } }
   #cam { flex:0 0 auto; width:64px; height:60px; margin-top:6px; position:relative; }
   #cam .lens { position:absolute; left:-2px; top:21px; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle,#fff3c4 0,#f2b84a 45%,rgba(242,184,74,0) 72%); animation:rec 1.1s ease-in-out infinite; }
@@ -216,7 +217,7 @@ function loadLevel(i) {
   L = LX.compile(LX_LEVELS[levelIdx]);
   S = LX.initialState(L);
   history = []; phi = 1; acc = 0; prevF = S.f; deadTimer = 0; wonShown = false; filmUsed = 0;
-  tut = {}; anchorF = []; focusF = []; recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
+  tut = {}; demo = L.id === 'snapshot' && !save.done[L.id] && (!navigator.webdriver || /[?&]demo/.test(location.search)) ? { t0: 0 } : null; anchorF = []; focusF = []; recorded = new Set([S.f]); sel = null; active = 0; par = null; pending = null; selBadAt = 0;
   pv = { x: S.x, y: S.y }; pvFrom = { ...pv }; pvT = 1;
   resize();
   $('lvTitle').textContent = L.name; $('pgTitle').textContent = L.name + (LX_LEVELS[levelIdx].landmark ? '  \u00b7  ' + (LX_LEVELS[levelIdx].landmark.caption || LX_LANDMARKS.place(LX_LEVELS[levelIdx].landmark.id)) : ''); $('pgNo').textContent = 'p. ' + (levelIdx + 1);
@@ -360,7 +361,7 @@ function update(dt) {
   if (pvT < 1) { pvT += dt / pvDur; if (pvT >= 1) { spare = (pvT - 1) * pvDur; pvT = 1; } }
   // keep walking while the key is held: the next step starts exactly where this one ended, no pause
   const hd = held['1'] ? 1 : held['-1'] ? -1 : 0;
-  if (hd && pvT >= 1 && !S.dead && !S.won && !cardOpen) { if (!stepWalk(hd)) held[hd] = false; else if (spare) pvT = Math.min(0.5, spare / pvDur); }
+  if (hd && pvT >= 1 && !S.dead && !S.won && !cardOpen && !demoOn()) { if (!stepWalk(hd)) held[hd] = false; else if (spare) pvT = Math.min(0.5, spare / pvDur); }
   placeBoy();
   if (pvT < 1 && !pvLin) walkAnim += dt / 37;
   // an unusable choice of frames must never leave the world frozen: drop it after a moment
@@ -512,6 +513,7 @@ function extendTo(i, f) {
 $('strip').addEventListener('pointerdown', e => {
   const fr = e.target.closest('.fr'); if (!fr) return;
   e.preventDefault(); $('card').classList.add('hide'); cardOpen = false;
+  if (demoOn()) { demoSkip(); return; }
   const f = slotPhase(+fr.dataset.slot);
   if (e.metaKey || e.altKey) {
     if (!L.allow.double) return setMsg('This camera holds one run of frames.');
@@ -530,6 +532,7 @@ let lastWalk = 0;
 function key(k, down, repeat, shift) {
   if (down && cardOpen) { $('card').classList.add('hide'); cardOpen = false; if (!'nNpP'.includes(k)) return; }
   if (!down) return;
+  if (demoOn() && !'nNpPrR'.includes(k)) { if (k === 'Escape') demoSkip(); return; }
   if (winOpen && (k === 'Enter' || k === ' ' || k === 'n' || k === 'N')) return winGo();
   if (k === 'n' || k === 'N') return loadLevel(levelIdx + 1);
   if (k === 'p' || k === 'P') return loadLevel(levelIdx - 1);
@@ -1453,6 +1456,7 @@ function render(time) {
     mirrorSrc.getContext('2d').drawImage(view, 0, 0, mirrorSrc.width, mirrorSrc.height);
   }
   if (flash > 0) { g.fillStyle = `rgba(255,250,235,${flash * 0.85})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.07); }
+  drawDemo(g, time, W, H);
   if (S.dead) { const k = K(6); g.fillStyle = 'rgba(160,40,30,0.12)'; g.fillRect(0, 0, W, H); sLine(g, k, W * 0.1, H * 0.15, W * 0.9, H * 0.85, 0.5, lineW('ink') * 2, '160,40,30'); }
 }
 
@@ -1496,7 +1500,7 @@ $('handles').addEventListener('pointerdown', e => {
 // Only on the pages that introduce the camera, and only until the player has done it once.
 let tut = {};
 function tutTarget() {
-  if (!L || cardOpen || winOpen || chap.on || S.won || !L.allow.camera) return null;
+  if (!L || cardOpen || winOpen || chap.on || S.won || !L.allow.camera || demoOn()) return null;
   const id = L.id, kids = $('strip').children, newest = kids[kids.length - 1];
   if (id === 'snapshot' && !save.done[id]) {
     if (!tut.entered) return S.mode === 'photo' ? null : newest;
@@ -1513,7 +1517,7 @@ function tutTarget() {
 }
 function tutor() {
   const hand = $('hand'), t = tutTarget();
-  if (S.mode === 'photo' && !tut.entered) { tut.entered = true; tut.enteredAt = performance.now(); }
+  if (S.mode === 'photo' && !tut.entered && !demoOn()) { tut.entered = true; tut.enteredAt = performance.now(); }
   if (!t) { hand.classList.remove('on'); return; }
   const wr = $('stageWrap').getBoundingClientRect(), r = t.getBoundingClientRect();
   hand.style.left = (r.left - wr.left + r.width / 2 - 12) + 'px';
@@ -1538,6 +1542,51 @@ function enterFrame(now) {
   if (p >= 1) { enterAnim = null; view.style.clipPath = ''; $('back').style.display = 'none'; }
 }
 
+// ---------------- page 2: the first time, the camera shows him what it can do ----------------
+// A print slides out and calls; his father's figure stands inside it; it pulls the boy in, holds him a moment
+// in the still world (the rain hanging), lets him out again, and then it is his turn.
+let demo = null;
+const DEMO = { call: 900, enter: 5600, out: 10600, end: 12600 };
+const demoOn = () => demo && demo.t0 && !demo.done;
+function demoUpdate(now) {
+  if (!demo || demo.done) return;
+  if (!demo.t0) { if (!cardOpen && !chap.on && !intro.open) demo.t0 = now; return; }
+  const t = now - demo.t0;
+  if (t > DEMO.enter && !demo.entered) {
+    demo.entered = true; sel = [[S.f, 1]]; active = 0; applySel();
+    if (S.mode !== 'photo') { sel = null; demo.done = true; tut.entered = false; return; }
+  }
+  if (t > DEMO.out && !demo.left) { demo.left = true; if (S.mode === 'photo') stepOut(); setMsg(''); }
+  if (t > DEMO.end) { demo.done = true; demo.doneAt = now; tut = {}; }
+}
+function demoSkip() { if (!demoOn()) return; if (S.mode === 'photo') stepOut(); setMsg(''); demo.done = true; demo.doneAt = performance.now(); tut = {}; }
+function drawDemo(g, now, W, H) {
+  if (!demo || !demo.t0) return;
+  const t = now - demo.t0;
+  let text = null, a = 1, n = 99;
+  if (!demo.done) {
+    if (t > DEMO.call && t < DEMO.enter) { text = '"People think a photograph helps you remember. Few know you can step inside one."'; n = Math.floor((t - DEMO.call) / 38); }
+    else if (t >= DEMO.enter && t < DEMO.out) { text = '"It is our family\'s secret, and now it is yours. This is where I went."'; n = Math.floor((t - DEMO.enter - 500) / 38); }
+    else if (t >= DEMO.out) { text = '"Now you."'; n = Math.floor((t - DEMO.out) / 70); }
+  } else if (demo.doneAt && now - demo.doneAt < 2500) { text = '"Now you."'; a = 1 - (now - demo.doneAt) / 2500; }
+  if (text) {               // his hand, written across the top of the page
+    g.save(); g.globalAlpha = a; g.font = `700 ${Math.max(18, C * 0.44)}px Caveat, cursive`; g.textAlign = 'center';
+    const lines = [], words = text.split(' '), maxW = W - C * 2.4; let cur = '';      // wrap to the page
+    for (const wd of words) { const tr = cur ? cur + ' ' + wd : wd; if (g.measureText(tr).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tr; }
+    lines.push(cur);
+    const lh = C * 0.56, w = Math.max(...lines.map(l => g.measureText(l).width)), y0 = C * 0.75;
+    g.fillStyle = 'rgba(244,236,218,0.78)'; g.fillRect(W / 2 - w / 2 - C * 0.3, y0 - C * 0.5, w + C * 0.6, C * 0.72 + lh * (lines.length - 1));
+    g.fillStyle = S.mode === 'photo' ? '#2a2620' : '#7a3a20';
+    let left = n; lines.forEach((l, i) => { if (left > 0) g.fillText(l.slice(0, left), W / 2, y0 + i * lh); left -= l.length + 1; });
+    g.restore();
+  }
+  // inside the plate, his father's figure: a trace of him, standing by the notebook, fading as the boy arrives
+  if (!demo.done && S.mode === 'photo' && L.goal) {
+    const k = Math.max(0, Math.min(1, (t - DEMO.enter) / 600)) * Math.max(0, Math.min(1, (DEMO.out - 600 - t) / 1400));
+    if (k > 0) drawPerson(g, L.goal[0] + 1.1, L.goal[1], 2, -1, 0, 0.75 * k, 'kept', false, 0);
+  }
+}
+
 // ---------------- HUD ----------------
 function hud() {
   if (!L) return;
@@ -1549,6 +1598,7 @@ function hud() {
     kids[j].className = 'fr' + (recorded.has(f) ? '' : ' blank') + (A.has(f) ? ' a' : '') + (B.has(f) ? ' b' : '') + (j === kids.length - 1 ? ' now' : '') + (kids[j].classList.contains('new') ? ' new' : '');
   }
   placeHandles(); $('cam').classList.toggle('off', S.mode !== 'live' || !!sel); tutor();
+  { const tt = demoOn() ? performance.now() - demo.t0 : -1, last = kids[kids.length - 1]; for (const k of kids) k.classList.toggle('call', k === last && tt > DEMO.call && tt < DEMO.enter); }
   const m = $('mode');
   if (S.mode === 'photo') { m.className = 'photo'; m.textContent = 'inside the photograph · time stands still'; }
   else if (sel) { m.className = 'expo'; m.textContent = 'not this photograph'; }
@@ -1561,7 +1611,7 @@ let last = performance.now(), lastHud = 0;
 function loop(now) {
   const dt = Math.min(80, now - last); last = now;
   if (intro.open) { introFrame(now); requestAnimationFrame(loop); return; }
-  update(dt); render(now); enterFrame(now); developThumb();
+  demoUpdate(now); update(dt); render(now); enterFrame(now); developThumb();
   if (chap.on) chapFrame(now);
   if (now - lastHud > 60) { hud(); lastHud = now;
     // full screen: once the film strip and message have laid out, make sure the page still fits
