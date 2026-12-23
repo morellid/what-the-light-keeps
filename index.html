@@ -1726,7 +1726,12 @@ function introFrame(now) {
     pg.drawImage(introBg('canal')[live ? v : 0], 0, 0, W, H);
     if (phase === 1) for (const [t0, E] of [[0, 6]]) drawLightTrail(pg, o, t0, E, 0);
     else { const f = (t / TICK) % 10, i = f < 5 ? f : 10 - f, ii = Math.floor(i), fr = i - ii; drawLantern(pg, 5 + Math.min(5, ii + fr), 7, 1, now, 0, null); }
-    if (phase !== 1) for (let i = 0; i < 2; i++) { const d = ((t / 1000 * (0.8 + i * 0.3) + i * 7) % 20) - 2, x = i ? IW - 1 - d : d; drawPerson(pg, x, 6, 2, i ? -1 : 1, d * Math.PI * 2, 1, 'walker', false, i + 1); }
+    // passers-by stroll up and down their own quay and turn back at the water: nobody walks on the canal
+    if (phase !== 1) for (let i = 0; i < 2; i++) {
+      const [x0, x1] = i ? [12.3, 16.6] : [-1.6, 2.6], span = x1 - x0, d = (t / 1000 * (0.75 + i * 0.2) + i * 2.3) % (2 * span), back = d > span;
+      const x = back ? x1 - (d - span) : x0 + d;
+      drawPerson(pg, x, 6, 2, back ? -1 : 1, d * Math.PI * 2, 1, 'walker', false, i + 1);
+    }
     else drawPerson(pg, 12.5, 6, 2, 1, 0, 0.28, 'walker', true, 2);           // in the plate, only a ghost is left of a passer-by
     boilStep = bs;
     if (phase === 1) {
